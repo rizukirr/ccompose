@@ -224,7 +224,11 @@ int CC_LoadFont(const char *path, int base_size) {
      * Don't burn a slot on it. */
     return -1;
   }
-  SetTextureFilter(f.texture, TEXTURE_FILTER_BILINEAR);
+  /* Text is usually drawn smaller than base_size. Bilinear sampling of one
+   * full-size atlas skips texels when shrinking more than 2x, so strokes break
+   * up. Mipmaps let the GPU shrink from a pre-filtered level instead. */
+  GenTextureMipmaps(&f.texture);
+  SetTextureFilter(f.texture, TEXTURE_FILTER_TRILINEAR);
   cc__fonts[cc__font_count] = f;
   return cc__font_count++;
 }
