@@ -100,5 +100,11 @@ int main(void) {
     }
   }
   assert(found && "placeholder text command");
+
+  assert(!CC_TextInputFocused("field"));
+  CC_TextInputFocus("field");
+  assert(CC_TextInputFocused("field") && !CC_TextInputFocused("other"));
+  CC_TextInputBlur();
+  assert(!CC_TextInputFocused("field"));
   return 0;
 }

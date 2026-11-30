@@ -931,12 +931,27 @@ bool CC_TextInputFocused(const char *id) {
   return cc__focus_id != NULL && cc__focus_id == CC_StrIntern(id).chars;
 }
 
-void CC_TextInputBlur(void) { cc__focus_id = NULL; }
+/* Set by CC_TextInputFocus, cleared by the field's next read, which reports
+ * FOCUSED once. */
+static const char *cc__focus_pending = NULL;
+
+void CC_TextInputBlur(void) {
+  cc__focus_id = NULL;
+  cc__focus_pending = NULL;
+}
+
+void CC_TextInputFocus(const char *id) {
+  cc__focus_id = cc__focus_pending = CC_StrIntern(id).chars;
+}
 
 #ifndef CCOMPOSE_NO_BACKEND
 static int cc__text_input_read(const char *key, bool hovered,
                                CC_TextEdit *edit) {
   int events = 0;
+  if (cc__focus_pending == key) {
+    cc__focus_pending = NULL;
+    events |= CC_TEXT_INPUT_FOCUSED;
+  }
   if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
     if (hovered && cc__focus_id != key) {
       cc__focus_id = key;

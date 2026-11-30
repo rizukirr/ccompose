@@ -1231,6 +1231,10 @@ bool CC_TextInputFocused(const char *id);
 /* Drop keyboard focus from whichever field has it. */
 void CC_TextInputBlur(void);
 
+/* Give keyboard focus to the field with this id, for a field that just
+ * appeared. Its next CC_TextInput reports CC_TEXT_INPUT_FOCUSED once. */
+void CC_TextInputFocus(const char *id);
+
 /* Shadow — a drop shadow behind an element, set through its .custom
  * field. The shadow follows the element's own .cornerRadius.
  *
