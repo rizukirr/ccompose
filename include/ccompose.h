@@ -628,7 +628,7 @@ void CC_Begin(void);
  * the render command list, then:
  *   - BeginDrawing()
  *   - ClearBackground(CC_SetBackground value)
- *   - Clay_Raylib_Render(commands, ccompose_fonts)
+ *   - Clay_Raylib_Render(commands, <internal font table>)
  *   - EndDrawing()
  *
  * Returns the same command array Clay emitted, in case you want to
