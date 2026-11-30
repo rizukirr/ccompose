@@ -198,6 +198,10 @@ extern "C" {
 #define CC_ATTACH_POINT_RIGHT_TOP CLAY_ATTACH_POINT_RIGHT_TOP
 #define CC_ATTACH_POINT_RIGHT_CENTER CLAY_ATTACH_POINT_RIGHT_CENTER
 #define CC_ATTACH_POINT_RIGHT_BOTTOM CLAY_ATTACH_POINT_RIGHT_BOTTOM
+#define CC_PointerCaptureMode Clay_PointerCaptureMode
+#define CC_POINTER_CAPTURE_MODE_CAPTURE CLAY_POINTER_CAPTURE_MODE_CAPTURE
+#define CC_POINTER_CAPTURE_MODE_PASSTHROUGH                                    \
+  CLAY_POINTER_CAPTURE_MODE_PASSTHROUGH
 #define CC_ClipElementConfig Clay_ClipElementConfig
 #define CC_AspectRatioElementConfig Clay_AspectRatioElementConfig
 #define CC_BorderElementConfig Clay_BorderElementConfig
@@ -206,12 +210,18 @@ extern "C" {
 #define CC_TextElementConfig Clay_TextElementConfig
 
 /* Primitive / value types. */
-#define CC_Color Clay_Color           /* {r, g, b, a} 0–255 */
-#define CC_String Clay_String         /* {chars, length}    */
-#define CC_Dimensions Clay_Dimensions /* {width, height}    */
-#define CC_Vector2 Clay_Vector2       /* {x, y} floats      */
-#define CC_ElementId Clay_ElementId   /* hashed element id  */
-#define CC_ErrorData Clay_ErrorData   /* error callback data*/
+#define CC_Color Clay_Color             /* {r, g, b, a} 0–255 */
+#define CC_String Clay_String           /* {chars, length}    */
+#define CC_Dimensions Clay_Dimensions   /* {width, height}    */
+#define CC_Vector2 Clay_Vector2         /* {x, y} floats      */
+#define CC_ElementId Clay_ElementId     /* hashed element id  */
+#define CC_ErrorData Clay_ErrorData     /* error callback data*/
+#define CC_ElementData Clay_ElementData /* {boundingBox, found}      */
+
+/* Layout of an element from the last finished layout, by hashed id. Use
+ * CC_ElementDataOf("id") for a string id. .found is false when no element
+ * with that id was declared. */
+#define CC_GetElementData Clay_GetElementData
 
 /* Intern runtime strings into permanent immutable storage so Clay can
  * safely use the static-string fast path. */
@@ -353,6 +363,17 @@ bool CC_EaseInOut(CC_TransitionArgs arguments);
 #define Grow() CLAY_SIZING_GROW(0, 0)
 #define Fixed(n) CLAY_SIZING_FIXED(n)
 #define Percent(p) CLAY_SIZING_PERCENT(p)
+
+/* Bounded variants. A max of 0 means no upper limit.
+ *
+ *   GrowMinMax(min, max) — Grow(), but never below min or above max px.
+ *                          A column that shares width but keeps a minimum.
+ *   FitMinMax(min, max)  — Fit(), but never below min or above max px.
+ *                          FitMinMax(h, 0) keeps a pill at least as wide
+ *                          as it is tall.
+ */
+#define GrowMinMax(min, max) CLAY_SIZING_GROW((min), (max))
+#define FitMinMax(min, max) CLAY_SIZING_FIT((min), (max))
 
 /* Sizing struct sugar — collapses `.sizing = { Grow(), Grow() }` to
  * `SizingAll(Grow())` for the common both-axes-same case.
@@ -1737,6 +1758,11 @@ bool CC__MousePressedThisFrame(void);
 /* True while the cursor is over the element with the given id.
  * Thin wrapper around CC_PointerOver(CC_SID(CC__Str(id))). */
 #define CC_Hovered(id) CC_PointerOver(CC_SID(CC__Str(id)))
+
+/* CC_GetElementData for a string id: the element's bounding box from the
+ * last finished layout, and whether it exists. Same id rules as
+ * CC_Hovered. */
+#define CC_ElementDataOf(id) CC_GetElementData(CC_SID(CC__Str(id)))
 
 /* True on the single frame the user clicks (left mouse press) while
  * hovering the element with the given id. Short-circuits on the mouse
