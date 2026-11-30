@@ -137,6 +137,31 @@ Ray GetScreenToWorldPointWithZDistance(Vector2 position, Camera camera,
   return ray;
 }
 
+// Decode the UTF-8 code point at s (at most len bytes). A malformed or
+// truncated sequence yields '?' and consumes one byte, so measuring always
+// advances and never reads past the slice.
+static inline int cc__utf8_decode(const char *s, int len, int *bytes) {
+  const unsigned char *u = (const unsigned char *)s;
+  int need = u[0] < 0x80             ? 1
+             : (u[0] & 0xE0) == 0xC0 ? 2
+             : (u[0] & 0xF0) == 0xE0 ? 3
+             : (u[0] & 0xF8) == 0xF0 ? 4
+                                     : 0;
+  *bytes = 1;
+  if (need == 1)
+    return u[0];
+  if (need == 0 || need > len)
+    return '?';
+  int cp = u[0] & (0x7F >> need);
+  for (int k = 1; k < need; k++) {
+    if ((u[k] & 0xC0) != 0x80)
+      return '?';
+    cp = (cp << 6) | (u[k] & 0x3F);
+  }
+  *bytes = need;
+  return cp;
+}
+
 static inline Clay_Dimensions Raylib_MeasureText(Clay_StringSlice text,
                                                  Clay_TextElementConfig *config,
                                                  void *userData) {
@@ -160,15 +185,22 @@ static inline Clay_Dimensions Raylib_MeasureText(Clay_StringSlice text,
 
   float scaleFactor = config->fontSize / (float)fontToUse.baseSize;
 
-  for (int i = 0; i < text.length; ++i, lineCharCount++) {
+  for (int i = 0; i < text.length; lineCharCount++) {
     if (text.chars[i] == '\n') {
       maxTextWidth = fmax(maxTextWidth, lineTextWidth);
       maxLineCharCount = CLAY__MAX(maxLineCharCount, lineCharCount);
       lineTextWidth = 0;
       lineCharCount = 0;
+      ++i;
       continue;
     }
-    int index = text.chars[i] - 32;
+    // Decode one UTF-8 code point. Indexing glyphs by byte - 32 read before
+    // the array for any byte above 0x7F (char is signed), so non-ASCII text
+    // measured with whatever memory lay there.
+    int bytes = 1;
+    int codepoint = cc__utf8_decode(text.chars + i, text.length - i, &bytes);
+    i += bytes;
+    int index = GetGlyphIndex(fontToUse, codepoint);
     if (fontToUse.glyphs[index].advanceX != 0)
       lineTextWidth += fontToUse.glyphs[index].advanceX;
     else
