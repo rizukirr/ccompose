@@ -719,6 +719,10 @@ CC_DrawSlot *CC_AcquireDrawSlot(CC_DrawFn fn, void *user);
  * Loaded fonts are automatically unloaded by CC_Shutdown(). Up to
  * CC_MAX_FONTS (16) custom slots are available.
  *
+ * The glyph atlas is mipmapped and sampled trilinearly, so one font
+ * loaded at the largest size you draw stays clean at smaller sizes.
+ * Drawing larger than base_size still blurs.
+ *
  * Example:
  *
  *     int FONT_TITLE = CC_LoadFont("resources/Roboto-Bold.ttf", 48);
