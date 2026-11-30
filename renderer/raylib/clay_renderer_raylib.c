@@ -449,7 +449,48 @@ static bool cc__next_command_is_same_id_background(
          next->id == current->id;
 }
 
+// Clip regions nest (a clipped cell inside a scroll container), but raylib's
+// scissor is a single rectangle: EndScissorMode() turns clipping off, so after
+// an inner region ended everything else in the outer one drew unclipped. Keep
+// a stack, clip each region to the one around it, and restore the outer region
+// when an inner one ends.
+#define CC_SCISSOR_STACK_MAX 32
+static Rectangle cc__scissor_stack[CC_SCISSOR_STACK_MAX];
+static int cc__scissor_depth = 0;
+
+static void cc__scissor_apply(Rectangle r) {
+  BeginScissorMode((int)roundf(r.x), (int)roundf(r.y), (int)roundf(r.width),
+                   (int)roundf(r.height));
+}
+
+static void cc__scissor_push(Rectangle r) {
+  if (cc__scissor_depth > 0) {
+    Rectangle o = cc__scissor_stack[cc__scissor_depth - 1];
+    float x0 = fmaxf(r.x, o.x), y0 = fmaxf(r.y, o.y);
+    float x1 = fminf(r.x + r.width, o.x + o.width);
+    float y1 = fminf(r.y + r.height, o.y + o.height);
+    r = (Rectangle){x0, y0, fmaxf(0.0f, x1 - x0), fmaxf(0.0f, y1 - y0)};
+  }
+  if (cc__scissor_depth < CC_SCISSOR_STACK_MAX)
+    cc__scissor_stack[cc__scissor_depth] = r;
+  cc__scissor_depth++;
+  cc__scissor_apply(r);
+}
+
+static void cc__scissor_pop(void) {
+  if (cc__scissor_depth > 0)
+    cc__scissor_depth--;
+  if (cc__scissor_depth > 0) {
+    int top = cc__scissor_depth < CC_SCISSOR_STACK_MAX ? cc__scissor_depth - 1
+                                                       : CC_SCISSOR_STACK_MAX - 1;
+    cc__scissor_apply(cc__scissor_stack[top]);
+  } else {
+    EndScissorMode();
+  }
+}
+
 void Clay_Raylib_Render(Clay_RenderCommandArray renderCommands, Font *fonts) {
+  cc__scissor_depth = 0;
   cc__rounded_image_frame++;
   cc__rounded_image_cache_sweep();
 
@@ -602,13 +643,12 @@ void Clay_Raylib_Render(Clay_RenderCommandArray renderCommands, Font *fonts) {
       break;
     }
     case CLAY_RENDER_COMMAND_TYPE_SCISSOR_START: {
-      BeginScissorMode((int)roundf(boundingBox.x), (int)roundf(boundingBox.y),
-                       (int)roundf(boundingBox.width),
-                       (int)roundf(boundingBox.height));
+      cc__scissor_push((Rectangle){boundingBox.x, boundingBox.y,
+                                   boundingBox.width, boundingBox.height});
       break;
     }
     case CLAY_RENDER_COMMAND_TYPE_SCISSOR_END: {
-      EndScissorMode();
+      cc__scissor_pop();
       break;
     }
     case CLAY_RENDER_COMMAND_TYPE_OVERLAY_COLOR_START: {
@@ -756,10 +796,10 @@ void Clay_Raylib_Render(Clay_RenderCommandArray renderCommands, Font *fonts) {
         }
 
         Clay_BoundingBox bb = renderCommand->boundingBox;
-        BeginScissorMode((int)bb.x, (int)bb.y, (int)bb.width, (int)bb.height);
+        cc__scissor_push((Rectangle){bb.x, bb.y, bb.width, bb.height});
         if (slot->fn)
           slot->fn(bb, slot->user);
-        EndScissorMode();
+        cc__scissor_pop();
         break;
       }
 
