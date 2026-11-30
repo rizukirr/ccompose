@@ -7,7 +7,7 @@
 - `examples/`: runnable sample app (`demo.c`).
 - `renderer/raylib/`: bundled raylib renderer headers/sources.
 - `external/clay/`: upstream Clay dependency (treat as vendored; avoid local edits unless updating vendor code intentionally).
-- `docs/wiki/`: feature and API usage notes.
+- Docs: the GitHub wiki (`https://github.com/rizukirr/ccompose.wiki.git`), cloned separately. It is not in this repo. Update it alongside any public API change.
 
 ## Build, Test, and Development Commands
 - Configure: `cmake -S . -B build`
