@@ -866,8 +866,9 @@ bool CC_TextEditApply(CC_TextEdit *e, CC_TextEditOp op, const char *text) {
     bool changed = cc__edit_clear_selection(e);
     if (text == NULL || text[0] == '\0')
       return changed;
-    size_t room = cc__edit_max(e) - e->len;
-    size_t n = cc__utf8_fit(text, room);
+    if (e->len >= cc__edit_max(e))
+      return changed;
+    size_t n = cc__utf8_fit(text, cc__edit_max(e) - e->len);
     if (n == 0)
       return changed;
     memmove(e->text + e->cursor + n, e->text + e->cursor,

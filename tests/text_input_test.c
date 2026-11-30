@@ -78,6 +78,13 @@ int main(void) {
   CC_TextEditSet(&e, "abcdef");
   assert(is(&e, "abc") && e.cursor == 3);
 
+  e = make("");
+  e.max_len = 0;
+  CC_TextEditSet(&e, "abcdef");
+  e.max_len = 3;
+  assert(!CC_TextEditApply(&e, CC_EDIT_INSERT, "0123456789") &&
+         is(&e, "abcdef"));
+
   CC_SetViewport(400.0f, 100.0f);
   CC_Init();
   e = make("");
