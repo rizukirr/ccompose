@@ -1,6 +1,7 @@
 #include "ccompose.h"
 #include "raylib.h"
 #include "raymath.h"
+#include "rlgl.h"
 #include "stdint.h"
 #include "stdio.h"
 #include "stdlib.h"
@@ -352,11 +353,14 @@ static CC_RoundedImageCacheEntry *cc__rounded_image_cache_get(uint32_t id,
 }
 
 // Call after closing the window to clean up the render buffer
+static void cc__rrect_unload(void);
+
 void Clay_Raylib_Close() {
   if (temp_render_buffer)
     free(temp_render_buffer);
   temp_render_buffer_len = 0;
   cc__rounded_image_cache_free_all();
+  cc__rrect_unload();
 
   CloseWindow();
 }
@@ -487,6 +491,100 @@ static void cc__scissor_pop(void) {
   } else {
     EndScissorMode();
   }
+}
+
+// Rounded borders are drawn by a signed-distance shader on one quad: the
+// outline is exact and anti-aliased, with no seams where arcs meet straight
+// sides, and each radius is clamped to half the shorter side so a narrow
+// element never folds into an oval. The old path stitched 1px rectangles to
+// separately rounded 10-segment rings, which left gaps and broken pixels.
+#if defined(__EMSCRIPTEN__)
+#define CC__RRECT_HEADER                                                       \
+  "#version 100\n"                                                             \
+  "precision mediump float;\n"                                                 \
+  "varying vec2 fragTexCoord;\n"
+#define CC__RRECT_OUT "gl_FragColor"
+#else
+#define CC__RRECT_HEADER                                                       \
+  "#version 330\n"                                                             \
+  "in vec2 fragTexCoord;\n"                                                    \
+  "out vec4 finalColor;\n"
+#define CC__RRECT_OUT "finalColor"
+#endif
+
+static const char *cc__rrect_border_fs =
+    CC__RRECT_HEADER
+    "uniform vec2 u_size;\n"
+    "uniform vec4 u_radius;\n" /* top-left, top-right, bottom-right, bottom-left */
+    "uniform float u_width;\n"
+    "uniform vec4 u_color;\n"
+    "float sd_box(vec2 p, vec2 b, float r) {\n"
+    "  vec2 q = abs(p) - b + r;\n"
+    "  return min(max(q.x, q.y), 0.0) + length(max(q, 0.0)) - r;\n"
+    "}\n"
+    "void main() {\n"
+    "  vec2 half_size = u_size * 0.5;\n"
+    "  vec2 p = fragTexCoord * u_size - half_size;\n"
+    "  float r = p.x < 0.0 ? (p.y < 0.0 ? u_radius.x : u_radius.w)\n"
+    "                      : (p.y < 0.0 ? u_radius.y : u_radius.z);\n"
+    "  r = min(r, min(half_size.x, half_size.y));\n"
+    "  float d = sd_box(p, half_size, r);\n"
+    "  float outer = clamp(0.5 - d, 0.0, 1.0);\n"
+    "  float inner = clamp(0.5 - (d + u_width), 0.0, 1.0);\n"
+    "  " CC__RRECT_OUT " = vec4(u_color.rgb, u_color.a * (outer - inner));\n"
+    "}\n";
+
+static Shader cc__rrect_shader;
+static int cc__rrect_loc[4];
+static int cc__rrect_state = 0; /* 0 not loaded, 1 ready, -1 failed */
+
+static bool cc__rrect_ready(void) {
+  if (cc__rrect_state == 0) {
+    cc__rrect_shader = LoadShaderFromMemory(0, cc__rrect_border_fs);
+    cc__rrect_state =
+        cc__rrect_shader.id != rlGetShaderIdDefault() && cc__rrect_shader.id > 0
+            ? 1
+            : -1;
+    const char *names[4] = {"u_size", "u_radius", "u_width", "u_color"};
+    for (int i = 0; i < 4 && cc__rrect_state == 1; i++)
+      cc__rrect_loc[i] = GetShaderLocation(cc__rrect_shader, names[i]);
+  }
+  return cc__rrect_state == 1;
+}
+
+static void cc__rrect_unload(void) {
+  if (cc__rrect_state == 1)
+    UnloadShader(cc__rrect_shader);
+  cc__rrect_state = 0;
+}
+
+// Draws a rounded border with one uniform width. Returns false when the
+// shader is unavailable or the widths differ, so the caller falls back.
+static bool cc__draw_rounded_border(Clay_BoundingBox bb,
+                                    const Clay_BorderRenderData *b) {
+  float w = b->width.left;
+  if (w <= 0 || b->width.right != w || b->width.top != w ||
+      b->width.bottom != w || !cc__rrect_ready())
+    return false;
+  float size[2] = {bb.width, bb.height};
+  float radius[4] = {b->cornerRadius.topLeft, b->cornerRadius.topRight,
+                     b->cornerRadius.bottomRight, b->cornerRadius.bottomLeft};
+  float color[4] = {b->color.r / 255.0f, b->color.g / 255.0f,
+                    b->color.b / 255.0f, b->color.a / 255.0f};
+  Texture2D white = {rlGetTextureIdDefault(), 1, 1, 1,
+                     PIXELFORMAT_UNCOMPRESSED_R8G8B8A8};
+  BeginShaderMode(cc__rrect_shader);
+  SetShaderValue(cc__rrect_shader, cc__rrect_loc[0], size, SHADER_UNIFORM_VEC2);
+  SetShaderValue(cc__rrect_shader, cc__rrect_loc[1], radius,
+                 SHADER_UNIFORM_VEC4);
+  SetShaderValue(cc__rrect_shader, cc__rrect_loc[2], &w, SHADER_UNIFORM_FLOAT);
+  SetShaderValue(cc__rrect_shader, cc__rrect_loc[3], color,
+                 SHADER_UNIFORM_VEC4);
+  DrawTexturePro(white, (Rectangle){0, 0, 1, 1},
+                 (Rectangle){bb.x, bb.y, bb.width, bb.height}, (Vector2){0, 0},
+                 0, WHITE);
+  EndShaderMode();
+  return true;
 }
 
 void Clay_Raylib_Render(Clay_RenderCommandArray renderCommands, Font *fonts) {
@@ -679,6 +777,12 @@ void Clay_Raylib_Render(Clay_RenderCommandArray renderCommands, Font *fonts) {
     }
     case CLAY_RENDER_COMMAND_TYPE_BORDER: {
       Clay_BorderRenderData *config = &renderCommand->renderData.border;
+      bool rounded = config->cornerRadius.topLeft > 0 ||
+                     config->cornerRadius.topRight > 0 ||
+                     config->cornerRadius.bottomLeft > 0 ||
+                     config->cornerRadius.bottomRight > 0;
+      if (rounded && cc__draw_rounded_border(boundingBox, config))
+        break;
       // Left border
       if (config->width.left > 0) {
         DrawRectangleV(
