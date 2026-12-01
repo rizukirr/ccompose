@@ -72,6 +72,17 @@ ctest --test-dir build --output-on-failure
 | raylib | `-DCCOMPOSE_BACKEND_RAYLIB=ON` (default) | native window, or the browser via WASM |
 | headless | `-DCCOMPOSE_BACKEND_RAYLIB=OFF` | nothing, for tests and CI |
 
+## Prebuilt SDK
+
+Each [release](https://github.com/rizukirr/ccompose/releases) attaches a ready-to-link SDK for Linux x86_64, Linux arm64, macOS (universal), Windows x64 (MSVC) and Windows x64 (MinGW). Each archive holds the headers, static `ccompose` and `raylib` libraries, and a CMake package, so no build step or raylib install is needed:
+
+```cmake
+find_package(ccompose REQUIRED)   # configure with -DCMAKE_PREFIX_PATH=/path/to/sdk
+target_link_libraries(my_app PRIVATE ccompose::ccompose)
+```
+
+The `README.md` inside each archive lists the link flags for other build systems.
+
 ## Documentation
 
 Everything else is in the [wiki](https://github.com/rizukirr/ccompose/wiki):
