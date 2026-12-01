@@ -1,0 +1,148 @@
+name: Release SDK
+
+# A pushed v* tag builds a prebuilt SDK (headers, static ccompose and raylib,
+# CMake package) per platform, links a test app against each extracted
+# archive, and attaches them to the tag's GitHub release. Pull requests that
+# touch the packaging run everything except the upload.
+
+on:
+  push:
+    tags: ['v*']
+  pull_request:
+    paths:
+      - .github/workflows/release.yml
+      - cmake/package-sdk.cmake
+      - tests/sdk_consumer/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sdk:
+    name: ${{ matrix.platform }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: linux-x86_64
+            os: ubuntu-22.04
+          - platform: linux-arm64
+            os: ubuntu-22.04-arm
+          - platform: macos-universal
+            os: macos-latest
+          - platform: windows-x64-msvc
+            os: windows-latest
+          - platform: windows-x64-mingw
+            os: ubuntu-22.04
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Linux dependencies
+        if: runner.os == 'Linux' && matrix.platform != 'windows-x64-mingw'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgl1-mesa-dev libx11-dev libxrandr-dev \
+            libxinerama-dev libxcursor-dev libxi-dev
+
+      - name: Install MinGW-w64
+        if: matrix.platform == 'windows-x64-mingw'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y mingw-w64
+
+      - name: Pick the version label
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            echo "VERSION=${GITHUB_REF_NAME}" >> "$GITHUB_ENV"
+          else
+            echo "VERSION=dev-${GITHUB_SHA::7}" >> "$GITHUB_ENV"
+          fi
+
+      # Fetched raylib, never a system one: its static library ships in the SDK.
+      - name: Configure
+        run: >
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+          -DCCOMPOSE_BUILD_TESTS=OFF -DCCOMPOSE_BUILD_EXAMPLES=OFF -DCCOMPOSE_INSTALL=OFF
+          -DCMAKE_DISABLE_FIND_PACKAGE_raylib=ON
+          ${{ matrix.platform == 'macos-universal' && '"-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0' || '' }}
+          ${{ matrix.platform == 'windows-x64-mingw' && '-DCMAKE_TOOLCHAIN_FILE=cmake/mingw-w64-x86_64.cmake' || '' }}
+
+      - name: Build
+        run: cmake --build build --config Release -j 4
+
+      - name: Package
+        run: >
+          cmake -DSOURCE_DIR=. -DBUILD_DIR=build -DPLATFORM=${{ matrix.platform }}
+          -DVERSION=$VERSION -DOUT_DIR=dist -P cmake/package-sdk.cmake
+
+      - name: Check both macOS architectures are in the libraries
+        if: matrix.platform == 'macos-universal'
+        run: |
+          for lib in dist/ccompose-$VERSION-macos-universal/lib/*.a; do
+            lipo -info "$lib"
+            lipo "$lib" -verify_arch arm64 x86_64
+          done
+
+      # Link a separate app against the extracted archive, as a user would.
+      - name: Link a test app against the SDK
+        run: |
+          name="ccompose-$VERSION-${{ matrix.platform }}"
+          archive=$(ls dist/$name.zip dist/$name.tar.gz 2>/dev/null || true)
+          [ -n "$archive" ] || { echo "no archive for $name"; exit 1; }
+          mkdir verify
+          (cd verify && cmake -E tar xf "../$archive")
+          sdk="$PWD/verify/$name"
+          if [ "${{ matrix.platform }}" = windows-x64-mingw ]; then
+            # The toolchain limits package search to its sysroot.
+            find_args=(-DCMAKE_TOOLCHAIN_FILE="$PWD/cmake/mingw-w64-x86_64.cmake" -Dccompose_DIR="$sdk/lib/cmake/ccompose")
+          else
+            find_args=(-DCMAKE_PREFIX_PATH="$sdk")
+          fi
+          if [ "${{ matrix.platform }}" = macos-universal ]; then
+            find_args+=("-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0)
+          fi
+          cmake -S tests/sdk_consumer -B verify/build -DCMAKE_BUILD_TYPE=Release "${find_args[@]}"
+          cmake --build verify/build --config Release
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sdk-${{ matrix.platform }}
+          path: |
+            dist/*.zip
+            dist/*.tar.gz
+          if-no-files-found: error
+
+  release:
+    name: Attach to release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: sdk
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Write checksums
+        run: cd dist && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt
+
+      # Attach to the release if one exists, otherwise open a draft to fill in.
+      - name: Upload
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/* --clobber
+          else
+            gh release create "$TAG" dist/* --draft --verify-tag --title "$TAG" \
+              --notes "Prebuilt SDKs are attached. Write the release notes here, then publish."
+          fi
