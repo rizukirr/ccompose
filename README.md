@@ -2,13 +2,9 @@
 
 Small C wrapper around [Clay](https://github.com/nicbarker/clay) for building immediate-mode UI layouts, with a raylib renderer and Jetpack Compose like syntax.
 
-## Demo Video
+https://github.com/user-attachments/assets/fe96f1e4-a488-43ab-9836-6cfcc1ade4ca
 
-### Desktop
-https://github.com/user-attachments/assets/ac652a43-b878-482c-8c30-154c5753e172
-
-### Web Asm
-https://github.com/user-attachments/assets/38088b72-dd5f-4c1e-8d39-860e27716d5a
+source: [muslimtify](https://github.com/muslimtify-org/muslimtify)
 
 ## Example
 
