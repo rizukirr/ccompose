@@ -60,6 +60,7 @@ static int stopped(CC_Task t) { return !CC_TaskRunning(t); }
 static int progressed(CC_Task t) { return CC_TaskProgress(t) > 0.0f; }
 
 int main(void) {
+  int ok;
   CC_SetViewport(400.0f, 400.0f);
   CC_Init();
 
@@ -77,11 +78,14 @@ int main(void) {
   assert(t.id != 0);
   assert(CC_TaskRunning(t));
   time_t start = time(NULL);
-  while (CC_TaskProgress(t) < 1.0f)
-    assert(time(NULL) - start <= 5);
+  int in_time = 1;
+  while (in_time && CC_TaskProgress(t) < 1.0f)
+    in_time = time(NULL) - start <= 5;
+  assert(in_time);
   assert(CC_TaskProgress(t) == 1.0f);
   assert(done_count == 0); /* work done, but no CC_Begin yet */
-  assert(run_until(stopped, t));
+  ok = run_until(stopped, t);
+  assert(ok);
   assert(done_count == 1);
   assert(done_arg_ok);
   frame();
@@ -91,11 +95,13 @@ int main(void) {
 
   /* 4: cancel a running task */
   CC_Task c = CC_Spawn(wait_cancel, count_done, NULL);
-  assert(run_until(progressed, c));
+  ok = run_until(progressed, c);
+  assert(ok);
   assert(CC_TaskProgress(c) == 0.5f);
   assert(!CC_TaskCancelled(c));
   CC_TaskCancel(c);
-  assert(run_until(stopped, c));
+  ok = run_until(stopped, c);
+  assert(ok);
   assert(done_count == 1);
 
   /* 5: the pool holds CC_TASK_MAX live tasks */
@@ -108,12 +114,14 @@ int main(void) {
   for (int i = 0; i < CC_TASK_MAX; i++)
     CC_TaskCancel(live[i]);
   for (int i = 0; i < CC_TASK_MAX; i++)
-    assert(run_until(stopped, live[i]));
+    ok = run_until(stopped, live[i]);
+  assert(ok);
   assert(done_count == 1);
 
   /* 6: shutdown stops running work without calling done */
   CC_Task s = CC_Spawn(wait_cancel, count_done, NULL);
-  assert(run_until(progressed, s));
+  ok = run_until(progressed, s);
+  assert(ok);
   CC_Shutdown();
   assert(!CC_TaskRunning(s));
   assert(done_count == 1);

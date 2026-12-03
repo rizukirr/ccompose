@@ -201,6 +201,12 @@ if(CCOMPOSE_BUILD_TESTS)
     function(ccompose_add_test name source)
         add_executable(${name} ${source})
         target_link_libraries(${name} PRIVATE ccompose_headless)
+        # Tests rely on assert, so keep it on in Release builds too.
+        if(MSVC)
+            target_compile_options(${name} PRIVATE /UNDEBUG)
+        else()
+            target_compile_options(${name} PRIVATE -UNDEBUG)
+        endif()
         add_test(NAME ${name} COMMAND ${name})
     endfunction()
 
