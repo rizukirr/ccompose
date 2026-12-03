@@ -79,6 +79,9 @@ void CC_Shutdown(void) {
   if (cc__arena_memory != NULL) {
     free(cc__arena_memory);
     cc__arena_memory = NULL;
+    /* Clay's context lived in that arena. Clear it so the next CC_Init
+     * does not read the freed memory in Clay_MinMemorySize. */
+    Clay_SetCurrentContext(NULL);
   }
   cc__initialized = false;
 }
