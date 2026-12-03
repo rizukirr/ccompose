@@ -1,5 +1,5 @@
-/* ccompose/core.h: Lifecycle: window setup, init, frame begin/end, shutdown, main loop.
- * Part of ccompose, include "ccompose.h" for the whole API. */
+/* ccompose/core.h: Lifecycle: window setup, init, frame begin/end, shutdown,
+ * main loop. Part of ccompose, include "ccompose.h" for the whole API. */
 
 #ifndef CCOMPOSE_CORE_H
 #define CCOMPOSE_CORE_H

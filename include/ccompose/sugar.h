@@ -1,5 +1,6 @@
-/* ccompose/sugar.h: Sizing, padding, border, radius, color, alignment, floating and clip shorthands.
- * Part of ccompose, include "ccompose.h" for the whole API. */
+/* ccompose/sugar.h: Sizing, padding, border, radius, color, alignment, floating
+ * and clip shorthands. Part of ccompose, include "ccompose.h" for the whole
+ * API. */
 
 #ifndef CCOMPOSE_SUGAR_H
 #define CCOMPOSE_SUGAR_H

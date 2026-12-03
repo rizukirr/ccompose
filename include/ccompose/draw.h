@@ -1,5 +1,5 @@
-/* ccompose/draw.h: Draw / DrawRow / DrawColumn: user paint callbacks sized by layout.
- * Part of ccompose, include "ccompose.h" for the whole API. */
+/* ccompose/draw.h: Draw / DrawRow / DrawColumn: user paint callbacks sized by
+ * layout. Part of ccompose, include "ccompose.h" for the whole API. */
 
 #ifndef CCOMPOSE_DRAW_H
 #define CCOMPOSE_DRAW_H

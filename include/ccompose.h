@@ -105,19 +105,19 @@
 #ifndef CCOMPOSE_H
 #define CCOMPOSE_H
 
-#include "ccompose/types.h"
-#include "ccompose/sugar.h"
-#include "ccompose/core.h"
-#include "ccompose/text.h"
-#include "ccompose/element.h"
-#include "ccompose/leaf.h"
-#include "ccompose/draw.h"
-#include "ccompose/shadow.h"
-#include "ccompose/progress.h"
-#include "ccompose/text_input.h"
-#include "ccompose/image.h"
 #include "ccompose/button.h"
+#include "ccompose/core.h"
+#include "ccompose/draw.h"
+#include "ccompose/element.h"
+#include "ccompose/image.h"
+#include "ccompose/leaf.h"
+#include "ccompose/progress.h"
 #include "ccompose/scroll.h"
+#include "ccompose/shadow.h"
+#include "ccompose/sugar.h"
+#include "ccompose/text.h"
+#include "ccompose/text_input.h"
 #include "ccompose/transition.h"
+#include "ccompose/types.h"
 
 #endif /* CCOMPOSE_H */

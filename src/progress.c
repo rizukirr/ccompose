@@ -107,8 +107,7 @@ static void cc__paint_ring(CC_BoundingBox bb, void *user) {
     start += 360.0f * (turns - (float)(int)turns);
     sweep = 90.0f;
   }
-  DrawRing(center, inner, outer, 0.0f, 360.0f, 64,
-           cc__to_raylib(r->track));
+  DrawRing(center, inner, outer, 0.0f, 360.0f, 64, cc__to_raylib(r->track));
   if (sweep > 0.0f) {
     DrawRing(center, inner, outer, start, start + sweep, 64,
              cc__to_raylib(r->color));
