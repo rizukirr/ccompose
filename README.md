@@ -81,13 +81,7 @@ The `README.md` inside each archive lists the link flags for other build systems
 
 ## Documentation
 
-Everything else is in the [wiki](https://github.com/rizukirr/ccompose/wiki):
-
-- [Getting Started](https://github.com/rizukirr/ccompose/wiki/Getting-Started): first program and linking ccompose into your project
-- [Building](https://github.com/rizukirr/ccompose/wiki/Building): Linux, macOS, Windows, MinGW cross-compiling, headless, CMake options
-- [Web (WASM)](https://github.com/rizukirr/ccompose/wiki/Web): Emscripten build and the `CC_RUN_LOOP` portable main loop
-- [API Reference](https://github.com/rizukirr/ccompose/wiki/API-Reference): every public macro, function and type
-- [Troubleshooting](https://github.com/rizukirr/ccompose/wiki/Troubleshooting): common build and runtime errors
+Everything else is in the official ccompose [website](https://rizukirr.github.io/ccompose-web)
 
 ## Support
 
