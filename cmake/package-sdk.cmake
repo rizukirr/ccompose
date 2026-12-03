@@ -47,6 +47,7 @@ get_filename_component(raylib_name "${raylib_lib}" NAME)
 file(COPY "${ccompose_lib}" "${raylib_lib}" DESTINATION "${root}/lib")
 file(COPY
     "${SOURCE_DIR}/include/ccompose.h"
+    "${SOURCE_DIR}/include/ccompose"
     "${SOURCE_DIR}/include/clay.h"
     "${SOURCE_DIR}/renderer/raylib/raylib.h"
     "${SOURCE_DIR}/renderer/raylib/raymath.h"
@@ -137,7 +138,7 @@ file(WRITE "${root}/README.md" "\
 
 Prebuilt static libraries and headers. raylib 5.5 is bundled, so nothing else needs installing.
 
-    include/   ccompose.h, clay.h, raylib.h, raymath.h
+    include/   ccompose.h, ccompose/*.h, clay.h, raylib.h, raymath.h
     lib/       ${ccompose_name}, ${raylib_name}, cmake/ccompose/
     licenses/  ccompose (MIT), raylib (zlib), Clay (zlib)
 

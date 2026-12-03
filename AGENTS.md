@@ -1,8 +1,8 @@
 # Repository Guidelines
 
 ## Project Structure & Module Organization
-- `src/`: library implementation (`ccompose.c`).
-- `include/`: public headers (`ccompose.h`, vendored `clay.h`).
+- `src/`: library implementation, one `.c` per module (`core.c`, `element.c`, `text_input.c`, ...). `clay_impl.c` holds `CLAY_IMPLEMENTATION`, the raylib renderer and the backend glue. `internal.h` declares the `cc__*` state shared between modules and is never installed.
+- `include/`: `ccompose.h` is the umbrella header users include. Each module's public API lives in `include/ccompose/<module>.h` (`types.h`, `sugar.h`, `core.h`, `element.h`, ...). Vendored `clay.h` sits next to them.
 - `tests/`: headless CTest smoke tests (`smoke_test.c`).
 - `examples/`: runnable sample app (`demo.c`).
 - `renderer/raylib/`: bundled raylib renderer headers/sources.
@@ -24,8 +24,9 @@
 - Indentation: 4 spaces; no tabs.
 - Naming:
   - Public API: `CC_*` (functions/types/macros).
-  - Internal file-local symbols: `cc__*` static helpers/state.
-  - Files: lowercase snake case (`ccompose.c`, `smoke_test.c`).
+  - Internal symbols: `cc__*`. File-local ones are `static`. Ones shared across modules are declared in `src/internal.h`.
+- New feature: add `include/ccompose/<module>.h`, include it from `ccompose.h`, add `src/<module>.c` to the `ccompose_define_library` source list in `CMakeLists.txt`.
+  - Files: lowercase snake case (`text_input.c`, `smoke_test.c`).
 - Prefer small, focused functions and direct use of existing Clay/ccompose helpers before adding abstractions.
 
 ## Testing Guidelines
