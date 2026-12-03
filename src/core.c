@@ -74,6 +74,7 @@ void CC_Shutdown(void) {
     cc__backend_shutdown();
   }
 #endif
+  cc__task_shutdown();
   cc__intern_shutdown();
   if (cc__arena_memory != NULL) {
     free(cc__arena_memory);
@@ -128,6 +129,7 @@ void CC_Begin(void) {
 #endif
   cc__element_reset();
   cc__shadow_reset();
+  cc__task_poll();
   Clay_BeginLayout();
 }
 
