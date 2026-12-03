@@ -3,7 +3,8 @@
  * Exercises: CC_Init -> CC_Begin -> Column/Row/Text/ColumnId -> CC_End,
  * then inspects the returned render command list to make sure Clay
  * actually emitted a rectangle (for the background-colored Column) and
- * a text command (for the Text call).
+ * a text command (for the Text call). Then shuts down, inits again and
+ * lays out once more.
  */
 
 #include <assert.h>
@@ -74,6 +75,15 @@ int main(void) {
   assert(rect_count >= 1 && "expected at least one RECTANGLE render command");
   assert(text_count == 4 && "expected exactly four TEXT render commands");
 
+  CC_Shutdown();
+
+  /* Init after shutdown starts a fresh Clay context, and lays out again. */
+  CC_Init();
+  CC_Begin();
+  Column("Again") { Text("Hello"); }
+  CC_RenderCommandArray again = CC_End();
+  assert(again.length >= 1 && "expected render commands after re-init");
+  assert(!saw_error && "clay reported an error after re-init");
   CC_Shutdown();
 
   printf("smoke_test ok: %d rectangles, %d text commands\n", rect_count,
