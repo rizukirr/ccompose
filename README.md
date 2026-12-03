@@ -82,7 +82,3 @@ The `README.md` inside each archive lists the link flags for other build systems
 ## Documentation
 
 Everything else is in the official ccompose [website](https://rizukirr.github.io/ccompose-web)
-
-## Support
-
-[![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/rizukirr)
