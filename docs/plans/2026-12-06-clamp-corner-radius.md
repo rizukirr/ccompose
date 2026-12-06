@@ -95,7 +95,7 @@ int main(void) {
 **Files:**
 - Modify: `renderer/raylib/clay_renderer_raylib.c` (`cc__paint_shadow`, and the IMAGE, RECTANGLE, BORDER and CUSTOM cases of `Clay_Raylib_Render`)
 
-- [ ] Step 1: At the top of `cc__paint_shadow`, before `CC_ShadowOpts s = slot->opts;`, add so both shadow call sites are covered by one clamp against the shadowed element's box:
+- [x] Step 1: At the top of `cc__paint_shadow`, before `CC_ShadowOpts s = slot->opts;`, add so both shadow call sites are covered by one clamp against the shadowed element's box:
 
 ```c
   radius = cc__clamp_corners((Clay_CornerRadius){radius, radius, radius, radius},
@@ -103,8 +103,8 @@ int main(void) {
                .topLeft;
 ```
 
-- [ ] Step 2: In the IMAGE case, just before the `/* Rounded path: ...` comment, add `float img_radius = cc__clamp_corners(imgData->cornerRadius, boundingBox.width, boundingBox.height).topLeft;`. Replace `imgData->cornerRadius.topLeft > 0` with `img_radius > 0` and `(imgData->cornerRadius.topLeft * 2.0f) / shorter` with `(img_radius * 2.0f) / shorter`.
-- [ ] Step 3: In the RECTANGLE case, replace `Clay_RectangleRenderData *config = &renderCommand->renderData.rectangle;` with:
+- [x] Step 2: In the IMAGE case, just before the `/* Rounded path: ...` comment, add `float img_radius = cc__clamp_corners(imgData->cornerRadius, boundingBox.width, boundingBox.height).topLeft;`. Replace `imgData->cornerRadius.topLeft > 0` with `img_radius > 0` and `(imgData->cornerRadius.topLeft * 2.0f) / shorter` with `(img_radius * 2.0f) / shorter`.
+- [x] Step 3: In the RECTANGLE case, replace `Clay_RectangleRenderData *config = &renderCommand->renderData.rectangle;` with:
 
 ```c
       Clay_RectangleRenderData rect = renderCommand->renderData.rectangle;
@@ -114,7 +114,7 @@ int main(void) {
       Clay_RectangleRenderData *config = &rect;
 ```
 
-- [ ] Step 4: In the BORDER case, replace `Clay_BorderRenderData *config = &renderCommand->renderData.border;` with:
+- [x] Step 4: In the BORDER case, replace `Clay_BorderRenderData *config = &renderCommand->renderData.border;` with:
 
 ```c
       Clay_BorderRenderData border = renderCommand->renderData.border;
@@ -125,7 +125,7 @@ int main(void) {
 ```
 
 This feeds both `cc__draw_rounded_border` and the ring fallback.
-- [ ] Step 5: In the CUSTOM case's Draw slot background block, after `Clay_BoundingBox bg_bb = bg->boundingBox;`, add `float bg_radius = cc__clamp_corners(bg_cfg->cornerRadius, bg_bb.width, bg_bb.height).topLeft;`, then replace `bg_cfg->cornerRadius.topLeft > 0` with `bg_radius > 0` and `(bg_cfg->cornerRadius.topLeft * 2)` with `(bg_radius * 2)`.
-- [ ] Step 6: Run `cmake -S . -B build && cmake --build build && ctest --test-dir build --output-on-failure`
-- [ ] Step 7: Run `grep -n 'cornerRadius' renderer/raylib/clay_renderer_raylib.c` and check each hit.
-- [ ] Step 8: Commit `renderer/raylib/clay_renderer_raylib.c`.
+- [x] Step 5: In the CUSTOM case's Draw slot background block, after `Clay_BoundingBox bg_bb = bg->boundingBox;`, add `float bg_radius = cc__clamp_corners(bg_cfg->cornerRadius, bg_bb.width, bg_bb.height).topLeft;`, then replace `bg_cfg->cornerRadius.topLeft > 0` with `bg_radius > 0` and `(bg_cfg->cornerRadius.topLeft * 2)` with `(bg_radius * 2)`.
+- [x] Step 6: Run `cmake -S . -B build && cmake --build build && ctest --test-dir build --output-on-failure`
+- [x] Step 7: Run `grep -n 'cornerRadius' renderer/raylib/clay_renderer_raylib.c` and check each hit.
+- [x] Step 8: Commit `renderer/raylib/clay_renderer_raylib.c`.
