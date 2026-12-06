@@ -17,7 +17,8 @@ static int near(float a, float b) { return fabsf(a - b) < 1e-3f; }
 
 int main(void) {
   float xy[2 * (2 + 4 * 5)];
-  Clay_CornerRadius r = {8, 8, 0, 0}; /* topLeft, topRight, bottomLeft, bottomRight */
+  /* topLeft, topRight, bottomLeft, bottomRight */
+  Clay_CornerRadius r = {8, 8, 0, 0};
   int n = cc__rounded_rect_fan(10, 20, 100, 40, r, 4, xy);
   assert(n == 14);
   assert(near(xy[0], 60) && near(xy[1], 40));
