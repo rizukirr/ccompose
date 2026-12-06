@@ -120,6 +120,7 @@ static void paint_starfield(CC_BoundingBox bb, void *user) {
 static void frame(void) {
   CC_Begin();
   g_field.t = (float)GetTime();
+  CC_RequestFrames(0); /* the starfield twinkles every frame */
 
   DrawColumn("Root", paint_starfield, &g_field,
              .layout = {.sizing = {Grow(), Grow()},
