@@ -22,7 +22,7 @@
 - Create: `tests/id_test.c`
 - Modify: `CMakeLists.txt` (test list, after `ccompose_time_test`)
 
-- [ ] Step 1: In `include/ccompose/types.h`, after `#define CC__Str(s) CC_StrIntern(s)`, add:
+- [x] Step 1: In `include/ccompose/types.h`, after `#define CC__Str(s) CC_StrIntern(s)`, add:
 
 ```c
 /* Format an id like printf and intern it. The result stays valid until
@@ -48,7 +48,7 @@ const char *CC_IdF(const char *fmt, ...);
 #define CC_IdI(label, index) CC_IdF("%s[%d]", (label), (int)(index))
 ```
 
-- [ ] Step 2: In `include/ccompose/button.h`, replace the paragraph
+- [x] Step 2: In `include/ccompose/button.h`, replace the paragraph
 
 ```
  * The id passed to Button / CC_Hovered / CC_Clicked is hashed at
@@ -65,7 +65,7 @@ with
  * ccompose interns the result, so there is no buffer to manage.
 ```
 
-- [ ] Step 3: In `src/intern.c`, add `#include <stdarg.h>` next to the other includes, and append:
+- [x] Step 3: In `src/intern.c`, add `#include <stdarg.h>` next to the other includes, and append:
 
 ```c
 const char *CC_IdF(const char *fmt, ...) {
@@ -93,7 +93,7 @@ const char *CC_IdF(const char *fmt, ...) {
 }
 ```
 
-- [ ] Step 4: Create `tests/id_test.c`:
+- [x] Step 4: Create `tests/id_test.c`:
 
 ```c
 /* Headless test - CC_IdF and CC_IdI.
@@ -169,8 +169,8 @@ int main(void) {
 }
 ```
 
-- [ ] Step 5: In `CMakeLists.txt`, after the `ccompose_time_test` line, add `    ccompose_add_test(ccompose_id_test            tests/id_test.c)`.
-- [ ] Step 6: Run `clang-format -i include/ccompose/types.h include/ccompose/button.h src/intern.c tests/id_test.c`.
-- [ ] Step 7: Run `cmake -S . -B build-h -DCCOMPOSE_BACKEND_RAYLIB=OFF && cmake --build build-h && ctest --test-dir build-h --output-on-failure`.
-- [ ] Step 8: Run `cmake -S . -B build && cmake --build build` to build the raylib configuration with the format attribute.
-- [ ] Step 9: Commit with the subject `Let widgets take formatted and indexed ids so apps stop managing id buffers` and `Closes #32` in the body.
+- [x] Step 5: In `CMakeLists.txt`, after the `ccompose_time_test` line, add `    ccompose_add_test(ccompose_id_test            tests/id_test.c)`.
+- [x] Step 6: Run `clang-format -i include/ccompose/types.h include/ccompose/button.h src/intern.c tests/id_test.c`.
+- [x] Step 7: Run `cmake -S . -B build-h -DCCOMPOSE_BACKEND_RAYLIB=OFF && cmake --build build-h && ctest --test-dir build-h --output-on-failure`.
+- [x] Step 8: Run `cmake -S . -B build && cmake --build build` to build the raylib configuration with the format attribute.
+- [x] Step 9: Commit with the subject `Let widgets take formatted and indexed ids so apps stop managing id buffers` and `Closes #32` in the body.
