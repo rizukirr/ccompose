@@ -26,10 +26,19 @@ extern CC_Color cc__font_global_color;
 extern int cc__font_global_id;
 extern int cc__font_global_size;
 
+/* For each font id below count, raise want[id] to the largest fontSize any
+ * text command in commands draws with it, capped at CC_FONT_MAX_ATLAS_SIZE.
+ * The caller zeroes want. Ids at or past count are ignored. */
+void cc__font_wanted_sizes(Clay_RenderCommandArray commands, int *want,
+                           int count);
+
 #ifndef CCOMPOSE_NO_BACKEND
 #define CC_MAX_FONTS 16
 extern Font cc__fonts[CC_MAX_FONTS];
 extern int cc__font_count;
+/* Reload fonts drawn larger than their atlas. Returns true if any changed. */
+bool cc__font_grow(Clay_RenderCommandArray commands);
+void cc__font_free_paths(void);
 #endif
 
 /* ---------- task.c ---------- */

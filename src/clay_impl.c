@@ -102,6 +102,10 @@ void cc__backend_begin_frame(void) {
 }
 
 void cc__backend_end_frame(Clay_RenderCommandArray commands, bool redraw) {
+  if (cc__font_grow(commands)) {
+    redraw = true;
+    CC_RequestFrames(0);
+  }
   BeginDrawing();
   ClearBackground((Color){
       (unsigned char)cc__background_color.r,
@@ -123,6 +127,7 @@ void cc__backend_shutdown(void) {
   for (int i = 1; i < cc__font_count; ++i) {
     UnloadFont(cc__fonts[i]);
   }
+  cc__font_free_paths();
   cc__font_count = 0;
   cc__font_global_id = 0;
   Clay_Raylib_Close();
