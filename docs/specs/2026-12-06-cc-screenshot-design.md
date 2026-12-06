@@ -1,7 +1,7 @@
 ---
 title: cc-screenshot
 date: 2026-12-06
-status: draft
+status: approved
 ---
 
 # cc-screenshot: Design
