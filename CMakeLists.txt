@@ -225,6 +225,7 @@ if(CCOMPOSE_BUILD_TESTS)
     ccompose_add_test(ccompose_rounded_fan_test   tests/rounded_fan_test.c)
     ccompose_add_test(ccompose_time_test          tests/time_test.c)
     ccompose_add_test(ccompose_input_test         tests/input_test.c)
+    ccompose_add_test(ccompose_redraw_test        tests/redraw_test.c)
 endif()
 
 # ---------- Install / export ----------

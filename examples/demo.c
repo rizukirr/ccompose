@@ -392,6 +392,7 @@ static void render_trans(void) {
 
 static void frame(void) {
   canvas_state.t = (float)GetTime();
+  CC_RequestFrames(0); /* the canvas animates every frame */
 
   CC_Begin();
   Column("Root",

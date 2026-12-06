@@ -34,8 +34,9 @@ extern int cc__font_count;
 
 /* ---------- task.c ---------- */
 
-/* Run the done callbacks of finished tasks. Called by CC_Begin. */
-void cc__task_poll(void);
+/* Run the done callbacks of finished tasks. Called by CC_Begin. Returns
+ * true while any task slot is in use or a done callback ran. */
+bool cc__task_poll(void);
 /* Cancel every task and stop the workers. Called by CC_Shutdown. */
 void cc__task_shutdown(void);
 
@@ -62,11 +63,19 @@ Clay_CornerRadius cc__clamp_corners(Clay_CornerRadius r, float width,
 int cc__rounded_rect_fan(float x, float y, float w, float h,
                          Clay_CornerRadius r, int segments, float *xy);
 
+/* ---------- core.c / clay_impl.c ---------- */
+
+/* Set by CC_End: whether the next frame should draw without waiting for
+ * input. */
+extern bool cc__redraw_wanted;
+/* True while a Clay transition runs or a scroll container has momentum. */
+bool cc__clay_animating(void);
+
 #ifndef CCOMPOSE_NO_BACKEND
 void cc__backend_init(void);
 void cc__backend_after_clay_init(void);
 void cc__backend_begin_frame(void);
-void cc__backend_end_frame(Clay_RenderCommandArray commands);
+void cc__backend_end_frame(Clay_RenderCommandArray commands, bool redraw);
 void cc__backend_shutdown(void);
 #else
 void cc__headless_after_clay_init(void);

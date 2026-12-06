@@ -13,6 +13,10 @@ Clay_Dimensions cc__viewport = {800.0f, 600.0f};
  * command stream either way, so headless builds store it too. */
 CC_Color cc__background_color = {0, 0, 0, 255};
 
+bool cc__redraw_wanted = false;
+static double cc__frames_until = 0.0;
+static bool cc__frame_requested = false;
+
 static void *cc__arena_memory = NULL;
 static void (*cc__error_handler_override)(CC_ErrorData) = NULL;
 
@@ -109,6 +113,15 @@ void CC_SetErrorHandler(void (*handler)(CC_ErrorData)) {
   cc__error_handler_override = handler;
 }
 
+void CC_RequestFrames(double seconds) {
+  cc__frame_requested = true;
+  if (seconds > 0.0) {
+    double until = CC_Time() + seconds;
+    if (until > cc__frames_until)
+      cc__frames_until = until;
+  }
+}
+
 void CC_Shutdown(void) {
 #ifndef CCOMPOSE_NO_BACKEND
   if (cc__initialized) {
@@ -125,6 +138,9 @@ void CC_Shutdown(void) {
     Clay_SetCurrentContext(NULL);
   }
   cc__initialized = false;
+  cc__frames_until = 0.0;
+  cc__frame_requested = false;
+  cc__redraw_wanted = false;
 }
 
 void CC_Init(void) {
@@ -164,6 +180,7 @@ void CC_Init(void) {
 
   atexit(CC_Shutdown);
   cc__initialized = true;
+  CC_RequestFrames(0.1);
 }
 
 void CC_Begin(void) {
@@ -183,16 +200,22 @@ void CC_Begin(void) {
 #endif
   cc__element_reset();
   cc__shadow_reset();
-  cc__task_poll();
+  if (cc__task_poll())
+    CC_RequestFrames(0);
   Clay_BeginLayout();
 }
 
 CC_RenderCommandArray CC_End(void) {
 #ifndef CCOMPOSE_NO_BACKEND
   Clay_RenderCommandArray commands = Clay_EndLayout(GetFrameTime());
-  cc__backend_end_frame(commands);
-  return commands;
 #else
-  return Clay_EndLayout(0.0f);
+  Clay_RenderCommandArray commands = Clay_EndLayout(0.0f);
 #endif
+  cc__redraw_wanted = cc__frame_requested || CC_Time() < cc__frames_until ||
+                      cc__clay_animating();
+  cc__frame_requested = false;
+#ifndef CCOMPOSE_NO_BACKEND
+  cc__backend_end_frame(commands, cc__redraw_wanted);
+#endif
+  return commands;
 }
