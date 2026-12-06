@@ -98,6 +98,7 @@ function(ccompose_define_library target)
         src/easing.c
         src/task.c
         src/input.c
+        src/toggle.c
     )
     target_compile_features(${target} PUBLIC c_std_${CCOMPOSE_C_STANDARD})
     set_target_properties(${target} PROPERTIES
@@ -230,6 +231,7 @@ if(CCOMPOSE_BUILD_TESTS)
     ccompose_add_test(ccompose_id_test            tests/id_test.c)
     ccompose_add_test(ccompose_draw_helpers_test  tests/draw_helpers_test.c)
     ccompose_add_test(ccompose_font_atlas_test    tests/font_atlas_test.c)
+    ccompose_add_test(ccompose_toggle_test        tests/toggle_test.c)
 endif()
 
 # ---------- Install / export ----------

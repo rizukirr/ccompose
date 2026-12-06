@@ -124,6 +124,7 @@
 #include "ccompose/task.h"
 #include "ccompose/text.h"
 #include "ccompose/text_input.h"
+#include "ccompose/toggle.h"
 #include "ccompose/transition.h"
 #include "ccompose/types.h"
 
