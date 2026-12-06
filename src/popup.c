@@ -119,6 +119,17 @@ static CC_Color cc__or(CC_Color c, CC_Color fallback) {
   return c.a == 0 ? fallback : c;
 }
 
+/* Text config from optional font id and size, zero meaning the global. */
+static CC_TextElementConfig cc__popup_text(uint16_t font_id, uint16_t font_size,
+                                           CC_Color color) {
+  return (CC_TextElementConfig){
+      .fontId =
+          font_id ? font_id
+                  : (uint16_t)(cc__font_global_id > 0 ? cc__font_global_id : 0),
+      .fontSize = font_size ? font_size : (uint16_t)CC_GetGlobalFontSize(),
+      .textColor = color};
+}
+
 bool CC_Dropdown(const char *id, const char *const *labels, int count,
                  int *selected, CC_DropdownOpts opts) {
   if (id == NULL || labels == NULL || count <= 0 || selected == NULL)
@@ -142,14 +153,7 @@ bool CC_Dropdown(const char *id, const char *const *labels, int count,
   hl.a *= 0.15f;
   hl = cc__or(opts.highlightColor, hl);
   CC_Color hl_text = cc__or(opts.highlightTextColor, text);
-  CC_TextElementConfig cfg = {
-      .fontId =
-          opts.fontId
-              ? opts.fontId
-              : (uint16_t)(cc__font_global_id > 0 ? cc__font_global_id : 0),
-      .fontSize =
-          opts.fontSize ? opts.fontSize : (uint16_t)CC_GetGlobalFontSize(),
-      .textColor = text};
+  CC_TextElementConfig cfg = cc__popup_text(opts.fontId, opts.fontSize, text);
   uint16_t pad = opts.padding ? opts.padding : 10;
   float radius = opts.cornerRadius > 0.0f ? opts.cornerRadius : 6.0f;
   CC_SizingAxis height = cc__axis_or(opts.sizing.height, Fixed(32));
@@ -361,14 +365,7 @@ bool CC_DatePicker(const char *id, CC_Date *date, CC_DatePickerOpts opts) {
   sel = cc__or(opts.selectedColor, sel);
   CC_Color hl_text = cc__or(opts.highlightTextColor, text);
   CC_Color sel_text = cc__or(opts.selectedTextColor, text);
-  CC_TextElementConfig cfg = {
-      .fontId =
-          opts.fontId
-              ? opts.fontId
-              : (uint16_t)(cc__font_global_id > 0 ? cc__font_global_id : 0),
-      .fontSize =
-          opts.fontSize ? opts.fontSize : (uint16_t)CC_GetGlobalFontSize(),
-      .textColor = text};
+  CC_TextElementConfig cfg = cc__popup_text(opts.fontId, opts.fontSize, text);
   uint16_t pad = opts.padding ? opts.padding : 10;
   float radius = opts.cornerRadius > 0.0f ? opts.cornerRadius : 6.0f;
   float side = opts.cellSize ? (float)opts.cellSize : 32.0f;
