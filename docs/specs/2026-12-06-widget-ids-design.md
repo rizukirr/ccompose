@@ -1,7 +1,7 @@
 ---
 title: widget-ids
 date: 2026-12-06
-status: draft
+status: approved
 ---
 
 # widget-ids: Design
