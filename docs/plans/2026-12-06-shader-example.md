@@ -182,3 +182,36 @@ int main(void) {
 - [ ] Step 3: Run `clang-format -i examples/shader.c` so the file matches the repo style, then run the verify clause.
 
 - [ ] Step 4: Commit with subject `Add a shader example so Draw callbacks have a working model for GPU drawing (#35)` and body naming what the comments answer, plus a `Tested:` trailer with the clause output. No Co-Authored-By trailer, no Generated line.
+
+### Task 2: make fragTexCoord span the box → verify: the Task 1 clause passes, and a run of the example in a real window (40 frames, then `CC_Screenshot`) shows plasma bands that vary across the box: sampled pixels at the box's left, centre and right differ by more than 40 in at least one channel
+
+**Blocked by:** 1
+
+Root cause (verify round 1): raylib's `InitWindow` calls `SetShapesTexture` with a 1 pixel region of the default font atlas (`rcore.c`, the `SetShapesTexture(GetFontDefault().texture, ...)` call), so `DrawRectangleRec` gives every fragment almost the same `fragTexCoord` and the plasma renders flat.
+
+**Files:**
+- Modify: `examples/shader.c`
+
+- [ ] Step 1: Add `Texture2D white;` to `ShaderState`.
+- [ ] Step 2: In `main`, right after the uniform lookups, create it:
+
+```c
+  /* A 1x1 white texture to draw the box with. Its full source rectangle
+   * gives fragTexCoord 0,0 at the top left of the box and 1,1 at the
+   * bottom right. */
+  Image pixel = GenImageColor(1, 1, WHITE);
+  g_state.white = LoadTextureFromImage(pixel);
+  UnloadImage(pixel);
+```
+
+and unload it next to the shader: `UnloadTexture(g_state.white);` right before `UnloadShader(g_state.shader);`.
+- [ ] Step 3: In `paint_shader`, replace the `DrawRectangleRec(...)` line with:
+
+```c
+  DrawTexturePro(s->white, (Rectangle){0, 0, 1, 1},
+                 (Rectangle){bb.x, bb.y, bb.width, bb.height},
+                 (Vector2){0, 0}, 0.0f, WHITE);
+```
+
+- [ ] Step 4: In the top comment, point 2 says "drawing a rectangle over bb" and point 4 says raylib maps fragTexCoord "from 0,0 at the top left of the rectangle". Reword both to the white texture stretched over bb, and add one sentence to point 4: DrawRectangleRec would not work, because raylib draws shapes with a 1 pixel region of its default font texture, so a rectangle's fragTexCoord barely changes across it. In the second `Text` of `frame`, say "one texture drawn in shader mode" instead of "one rectangle drawn in shader mode".
+- [ ] Step 5: `clang-format -i examples/shader.c`, run the Task 1 clause, commit with subject `Draw the shader example's box with a white texture so the shader sees the whole box (#35)` and a `Tested:` trailer. No Co-Authored-By trailer, no Generated line.
