@@ -101,6 +101,7 @@ function(ccompose_define_library target)
         src/input.c
         src/toggle.c
         src/popup.c
+        src/toast.c
     )
     target_compile_features(${target} PUBLIC c_std_${CCOMPOSE_C_STANDARD})
     set_target_properties(${target} PROPERTIES
@@ -236,6 +237,7 @@ if(CCOMPOSE_BUILD_TESTS)
     ccompose_add_test(ccompose_toggle_test        tests/toggle_test.c)
     ccompose_add_test(ccompose_stepper_test tests/stepper_test.c)
     ccompose_add_test(ccompose_popup_test         tests/popup_test.c)
+    ccompose_add_test(ccompose_toast_test         tests/toast_test.c)
 endif()
 
 # ---------- Install / export ----------

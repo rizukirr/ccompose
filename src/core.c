@@ -131,6 +131,7 @@ void CC_Shutdown(void) {
   cc__task_shutdown();
   cc__popup_reset();
   cc__intern_shutdown();
+  cc__toast_shutdown();
   if (cc__arena_memory != NULL) {
     free(cc__arena_memory);
     cc__arena_memory = NULL;

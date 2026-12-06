@@ -1,0 +1,109 @@
+/* Headless test - CC_ShowToast and Toast.
+ *
+ * Invariants:
+ *   1. Before any CC_ShowToast, Toast() draws nothing and returns false.
+ *   2. A shown toast draws its text and keeps frames coming.
+ *   3. A new CC_ShowToast replaces the old message.
+ *   4. Once its time runs out it draws nothing and stops asking for
+ *      frames.
+ *   5. CC_ShowToast(NULL, ...) hides it.
+ *   6. The message is cut at 255 bytes.
+ *   7. CC_Shutdown clears it.
+ * */
+
+#include <assert.h>
+#include <stdbool.h>
+#include <string.h>
+
+#include "ccompose.h"
+
+extern bool cc__redraw_wanted;
+
+static void wait_at_least(double seconds) {
+  double start = CC_Time();
+  while (CC_Time() - start < seconds) {
+  }
+}
+
+/* Length of the first text command equal to `want`, or of the first text
+ * command at all when `want` is NULL. -1 when none matches. */
+static int find_text(CC_RenderCommandArray cmds, const char *want) {
+  for (int32_t i = 0; i < cmds.length; i++) {
+    CC_RenderCommand *cmd = CC_RenderCommandArray_Get(&cmds, i);
+    if (cmd->commandType != CLAY_RENDER_COMMAND_TYPE_TEXT)
+      continue;
+    Clay_StringSlice s = cmd->renderData.text.stringContents;
+    if (want == NULL)
+      return s.length;
+    if ((size_t)s.length == strlen(want) &&
+        memcmp(s.chars, want, (size_t)s.length) == 0)
+      return s.length;
+  }
+  return -1;
+}
+
+static bool has_text(CC_RenderCommandArray cmds, const char *want) {
+  return find_text(cmds, want) >= 0;
+}
+
+static bool frame(CC_RenderCommandArray *out) {
+  CC_Begin();
+  bool shown = Toast();
+  *out = CC_End();
+  return shown;
+}
+
+static void empty_frame(void) {
+  CC_Begin();
+  CC_End();
+}
+
+int main(void) {
+  CC_SetViewport(800, 600);
+  CC_Init();
+  CC_RenderCommandArray cmds;
+
+  assert(!frame(&cmds));
+  assert(!has_text(cmds, NULL));
+
+  CC_ShowToast("Saved", 0.05);
+  assert(frame(&cmds));
+  assert(has_text(cmds, "Saved"));
+  assert(cc__redraw_wanted);
+
+  CC_ShowToast("Second", 0.05);
+  assert(frame(&cmds));
+  assert(has_text(cmds, "Second"));
+  assert(!has_text(cmds, "Saved"));
+
+  wait_at_least(0.06);
+  assert(!frame(&cmds));
+  assert(!has_text(cmds, NULL));
+  wait_at_least(0.15);
+  empty_frame();
+  assert(!cc__redraw_wanted);
+
+  CC_ShowToast("x", 0);
+  assert(frame(&cmds));
+  assert(has_text(cmds, "x"));
+  CC_ShowToast(NULL, 0);
+  assert(!frame(&cmds));
+  assert(!has_text(cmds, NULL));
+
+  char longmsg[301];
+  memset(longmsg, 'a', 300);
+  longmsg[300] = '\0';
+  CC_ShowToast(longmsg, 1.0);
+  assert(frame(&cmds));
+  assert(find_text(cmds, NULL) == 255);
+
+  CC_ShowToast("Kept", 10);
+  CC_Shutdown();
+  CC_SetViewport(800, 600);
+  CC_Init();
+  assert(!frame(&cmds));
+  assert(!has_text(cmds, NULL));
+
+  CC_Shutdown();
+  return 0;
+}
