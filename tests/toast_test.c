@@ -62,22 +62,27 @@ int main(void) {
   CC_SetViewport(800, 600);
   CC_Init();
   CC_RenderCommandArray cmds;
+  bool shown;
 
-  assert(!frame(&cmds));
+  shown = frame(&cmds);
+  assert(!shown);
   assert(!has_text(cmds, NULL));
 
   CC_ShowToast("Saved", 0.05);
-  assert(frame(&cmds));
+  shown = frame(&cmds);
+  assert(shown);
   assert(has_text(cmds, "Saved"));
   assert(cc__redraw_wanted);
 
   CC_ShowToast("Second", 0.05);
-  assert(frame(&cmds));
+  shown = frame(&cmds);
+  assert(shown);
   assert(has_text(cmds, "Second"));
   assert(!has_text(cmds, "Saved"));
 
   wait_at_least(0.06);
-  assert(!frame(&cmds));
+  shown = frame(&cmds);
+  assert(!shown);
   assert(!has_text(cmds, NULL));
   wait_at_least(0.15);
   empty_frame();
@@ -92,17 +97,20 @@ int main(void) {
   CC_ShowToast(NULL, 0);
 
   CC_ShowToast("x", 0);
-  assert(frame(&cmds));
+  shown = frame(&cmds);
+  assert(shown);
   assert(has_text(cmds, "x"));
   CC_ShowToast(NULL, 0);
-  assert(!frame(&cmds));
+  shown = frame(&cmds);
+  assert(!shown);
   assert(!has_text(cmds, NULL));
 
   char longmsg[301];
   memset(longmsg, 'a', 300);
   longmsg[300] = '\0';
   CC_ShowToast(longmsg, 1.0);
-  assert(frame(&cmds));
+  shown = frame(&cmds);
+  assert(shown);
   assert(find_text(cmds, NULL) == 255);
 
   /* A 2 byte character at bytes 254 and 255 would be split by the cut, so
@@ -113,14 +121,16 @@ int main(void) {
   utf8msg[255] = '\xA9';
   utf8msg[256] = '\0';
   CC_ShowToast(utf8msg, 1.0);
-  assert(frame(&cmds));
+  shown = frame(&cmds);
+  assert(shown);
   assert(find_text(cmds, NULL) == 254);
 
   CC_ShowToast("Kept", 10);
   CC_Shutdown();
   CC_SetViewport(800, 600);
   CC_Init();
-  assert(!frame(&cmds));
+  shown = frame(&cmds);
+  assert(!shown);
   assert(!has_text(cmds, NULL));
 
   CC_Shutdown();
