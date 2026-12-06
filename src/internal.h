@@ -54,6 +54,10 @@ void cc__task_shutdown(void);
 
 void cc__intern_shutdown(void);
 
+/* ---------- toast.c ---------- */
+
+void cc__toast_shutdown(void);
+
 /* ---------- clay_impl.c ----------
  * Window, input and drawing glue. Lives next to the raylib renderer,
  * whose functions are file-local to the TU that includes it. */
