@@ -47,6 +47,11 @@ void cc__intern_shutdown(void);
  * Window, input and drawing glue. Lives next to the raylib renderer,
  * whose functions are file-local to the TU that includes it. */
 
+/* Each corner clamped to [0, min(width, height) / 2], as CSS does, so an
+ * oversized radius such as RadiusAll(999) draws a pill. */
+Clay_CornerRadius cc__clamp_corners(Clay_CornerRadius r, float width,
+                                    float height);
+
 #ifndef CCOMPOSE_NO_BACKEND
 void cc__backend_init(void);
 void cc__backend_after_clay_init(void);

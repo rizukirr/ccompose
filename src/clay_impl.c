@@ -8,6 +8,17 @@
 #define CLAY_IMPLEMENTATION
 #include "internal.h"
 
+Clay_CornerRadius cc__clamp_corners(Clay_CornerRadius r, float width,
+                                    float height) {
+  float max = (width < height ? width : height) * 0.5f;
+  if (!(max > 0))
+    max = 0;
+  float *c[4] = {&r.topLeft, &r.topRight, &r.bottomLeft, &r.bottomRight};
+  for (int i = 0; i < 4; i++)
+    *c[i] = *c[i] > max ? max : (*c[i] > 0 ? *c[i] : 0);
+  return r;
+}
+
 #ifndef CCOMPOSE_NO_BACKEND
 
 #include "clay_renderer_raylib.c"
