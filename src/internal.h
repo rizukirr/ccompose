@@ -134,4 +134,11 @@ bool cc__popup_key(CC_Key key);
 bool cc__dropdown_key(CC_Key key, int count, int *selected);
 int cc__dropdown_highlight(void);
 
+/* Left and Right move the date picker highlight a day, Up and Down a
+ * week, Page Up and Page Down a month with the day clamped to the
+ * month's length. Enter sets *date to it, closes the popup and returns
+ * true. */
+bool cc__datepicker_key(CC_Key key, CC_Date *date);
+CC_Date cc__datepicker_highlight(void);
+
 #endif /* CCOMPOSE_INTERNAL_H */

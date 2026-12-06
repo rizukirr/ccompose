@@ -238,6 +238,7 @@ if(CCOMPOSE_BUILD_TESTS)
     ccompose_add_test(ccompose_stepper_test tests/stepper_test.c)
     ccompose_add_test(ccompose_popup_test         tests/popup_test.c)
     ccompose_add_test(ccompose_toast_test         tests/toast_test.c)
+    ccompose_add_test(ccompose_date_picker_test   tests/date_picker_test.c)
 endif()
 
 # ---------- Install / export ----------
