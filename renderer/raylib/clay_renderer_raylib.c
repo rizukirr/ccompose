@@ -383,6 +383,9 @@ typedef struct {
 #define CC_SHADOW_LAYERS 8
 static void cc__paint_shadow(Clay_BoundingBox bb, float radius,
                              const CC_ShadowSlot *slot) {
+  radius = cc__clamp_corners((Clay_CornerRadius){radius, radius, radius, radius},
+                             bb.width, bb.height)
+               .topLeft;
   CC_ShadowOpts s = slot->opts;
   Rectangle base = {bb.x + s.offset.x - s.spread, bb.y + s.offset.y - s.spread,
                     bb.width + 2 * s.spread, bb.height + 2 * s.spread};
@@ -701,9 +704,13 @@ void Clay_Raylib_Render(Clay_RenderCommandArray renderCommands, Font *fonts) {
         }
       }
 
+      float img_radius = cc__clamp_corners(imgData->cornerRadius,
+                                           boundingBox.width,
+                                           boundingBox.height)
+                             .topLeft;
       /* Rounded path: render through a cached RT with a rounded-rect alpha
        * mask. */
-      if (imgData->cornerRadius.topLeft > 0) {
+      if (img_radius > 0) {
         int w = (int)roundf(boundingBox.width);
         int h = (int)roundf(boundingBox.height);
         if (w > 0 && h > 0) {
@@ -711,7 +718,7 @@ void Clay_Raylib_Render(Clay_RenderCommandArray renderCommands, Font *fonts) {
               cc__rounded_image_cache_get(renderCommand->id, w, h);
           if (e) {
             float shorter = (w < h) ? (float)w : (float)h;
-            float roundness = (imgData->cornerRadius.topLeft * 2.0f) / shorter;
+            float roundness = (img_radius * 2.0f) / shorter;
             if (roundness > 1.0f)
               roundness = 1.0f;
 
@@ -758,7 +765,11 @@ void Clay_Raylib_Render(Clay_RenderCommandArray renderCommands, Font *fonts) {
       DisableColorOverlay();
     }
     case CLAY_RENDER_COMMAND_TYPE_RECTANGLE: {
-      Clay_RectangleRenderData *config = &renderCommand->renderData.rectangle;
+      Clay_RectangleRenderData rect = renderCommand->renderData.rectangle;
+      rect.cornerRadius = cc__clamp_corners(rect.cornerRadius,
+                                            boundingBox.width,
+                                            boundingBox.height);
+      Clay_RectangleRenderData *config = &rect;
       if (config->cornerRadius.topLeft > 0) {
         float radius = (config->cornerRadius.topLeft * 2) /
                        (float)((boundingBox.width > boundingBox.height)
@@ -776,7 +787,11 @@ void Clay_Raylib_Render(Clay_RenderCommandArray renderCommands, Font *fonts) {
       break;
     }
     case CLAY_RENDER_COMMAND_TYPE_BORDER: {
-      Clay_BorderRenderData *config = &renderCommand->renderData.border;
+      Clay_BorderRenderData border = renderCommand->renderData.border;
+      border.cornerRadius = cc__clamp_corners(border.cornerRadius,
+                                              boundingBox.width,
+                                              boundingBox.height);
+      Clay_BorderRenderData *config = &border;
       bool rounded = config->cornerRadius.topLeft > 0 ||
                      config->cornerRadius.topRight > 0 ||
                      config->cornerRadius.bottomLeft > 0 ||
@@ -882,8 +897,11 @@ void Clay_Raylib_Render(Clay_RenderCommandArray renderCommands, Font *fonts) {
           if (bg) {
             Clay_RectangleRenderData *bg_cfg = &bg->renderData.rectangle;
             Clay_BoundingBox bg_bb = bg->boundingBox;
-            if (bg_cfg->cornerRadius.topLeft > 0) {
-              float radius = (bg_cfg->cornerRadius.topLeft * 2) /
+            float bg_radius = cc__clamp_corners(bg_cfg->cornerRadius,
+                                                bg_bb.width, bg_bb.height)
+                                  .topLeft;
+            if (bg_radius > 0) {
+              float radius = (bg_radius * 2) /
                              (float)((bg_bb.width > bg_bb.height)
                                          ? bg_bb.height
                                          : bg_bb.width);
