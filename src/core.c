@@ -4,6 +4,7 @@
 
 #include <stdio.h>
 #include <stdlib.h>
+#include <time.h>
 
 bool cc__initialized = false;
 Clay_Dimensions cc__viewport = {800.0f, 600.0f};
@@ -18,6 +19,46 @@ static void (*cc__error_handler_override)(CC_ErrorData) = NULL;
 static void cc__default_error_handler(CC_ErrorData error) {
   fprintf(stderr, "ccompose/clay error: %.*s\n", (int)error.errorText.length,
           error.errorText.chars);
+}
+
+#ifdef CCOMPOSE_NO_BACKEND
+/* Headless clock. timespec_get is the one C11 clock call that Linux,
+ * macOS and MSVC all have. It reads wall time, so CC_Time clamps it to
+ * never run backwards. */
+static double cc__start_time = 0.0;
+static double cc__last_time = 0.0;
+static double cc__last_begin = -1.0;
+static float cc__frame_time = 0.0f;
+
+static double cc__now(void) {
+  struct timespec ts;
+  if (timespec_get(&ts, TIME_UTC) != TIME_UTC)
+    return 0.0;
+  return (double)ts.tv_sec + (double)ts.tv_nsec / 1e9;
+}
+#endif
+
+double CC_Time(void) {
+  if (!cc__initialized)
+    return 0.0;
+#ifndef CCOMPOSE_NO_BACKEND
+  return GetTime();
+#else
+  double t = cc__now() - cc__start_time;
+  if (t > cc__last_time)
+    cc__last_time = t;
+  return cc__last_time;
+#endif
+}
+
+float CC_FrameTime(void) {
+  if (!cc__initialized)
+    return 0.0f;
+#ifndef CCOMPOSE_NO_BACKEND
+  return GetFrameTime();
+#else
+  return cc__frame_time;
+#endif
 }
 
 #ifndef CCOMPOSE_NO_BACKEND
@@ -115,6 +156,10 @@ void CC_Init(void) {
   cc__backend_after_clay_init();
 #else
   cc__headless_after_clay_init();
+  cc__start_time = cc__now();
+  cc__last_time = 0.0;
+  cc__last_begin = -1.0;
+  cc__frame_time = 0.0f;
 #endif
 
   atexit(CC_Shutdown);
@@ -124,6 +169,12 @@ void CC_Init(void) {
 void CC_Begin(void) {
   if (!cc__initialized)
     CC_Init();
+#ifdef CCOMPOSE_NO_BACKEND
+  double now = CC_Time();
+  if (cc__last_begin >= 0.0)
+    cc__frame_time = (float)(now - cc__last_begin);
+  cc__last_begin = now;
+#endif
 #ifndef CCOMPOSE_NO_BACKEND
   cc__image_reset();
   cc__draw_reset();
