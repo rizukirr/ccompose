@@ -1,5 +1,5 @@
 /* ccompose/popup.h: Popup, a floating block that closes on an outside
- * click or Escape, and Dropdown, a choice list built on it.
+ * click or Escape, and Dropdown and DatePicker built on it.
  * Part of ccompose, include "ccompose.h" for the whole API. */
 
 #ifndef CCOMPOSE_POPUP_H
@@ -87,6 +87,58 @@ bool CC_Dropdown(const char *id, const char *const *labels, int count,
 #define Dropdown(id, labels, count, selected, ...)                             \
   CC_Dropdown((id), (labels), (count), (selected),                             \
               (CC_DropdownOpts){__VA_ARGS__})
+
+/* A calendar date. month is 1 to 12, day is 1 to the month's length. */
+typedef struct {
+  int year;
+  int month;
+  int day;
+} CC_Date;
+
+/* DatePicker - shows *date as YYYY-MM-DD and opens a calendar of its
+ * month below it on a press. A press on a day sets *date, closes the
+ * calendar and makes CC_DatePicker return true on that frame.
+ *
+ *     static CC_Date due = {2026, 12, 6};
+ *     if (DatePicker("Due", &due)) save_due(due);
+ *     DatePicker("Due", &due, .popupColor = COLOR_SURFACE, .cellSize = 28);
+ *
+ * The calendar is the popup CC_IdF("%s.popup", id). Its header holds
+ * the buttons CC_IdF("%s.prev", id) and CC_IdF("%s.next", id), which
+ * show the month before and after without changing *date. Day d is
+ * CC_IdI(id, d) and weekday w, 0 for Sunday, is
+ * CC_IdI(CC_IdF("%s.wd", id), w). Weeks start on Sunday, and month and
+ * weekday names are English.
+ *
+ * While the calendar is open, Left and Right move the highlight a day,
+ * Up and Down a week, Page Up and Page Down a month, and Enter picks
+ * the highlighted day. Escape closes. The highlight starts at *date.
+ * There is no keyboard focus, so the keyboard cannot open the calendar.
+ *
+ * Every field is optional, zero means the default noted beside it. An
+ * invalid *date opens the calendar on the nearest valid date. Presses
+ * come from Clay's pointer state, so headless tests drive it with
+ * Clay_SetPointerState. */
+typedef struct {
+  CC_Sizing sizing;            /* trigger: Fit() width, Fixed(32) height. */
+  uint16_t fontId;             /* global font. */
+  uint16_t fontSize;           /* global font size. */
+  uint16_t padding;            /* trigger left and right padding. 10. */
+  uint16_t cellSize;           /* side of a day cell. Default 32. */
+  float cornerRadius;          /* trigger, calendar and cells. Default 6. */
+  CC_Color color;              /* trigger background. Transparent. */
+  CC_Color textColor;          /* global font color. */
+  CC_Color popupColor;         /* calendar background. White. */
+  CC_Color highlightColor;     /* textColor at 15% of its alpha. */
+  CC_Color highlightTextColor; /* textColor. */
+  CC_Color selectedColor;      /* textColor at 35% of its alpha. */
+  CC_Color selectedTextColor;  /* textColor. */
+} CC_DatePickerOpts;
+
+bool CC_DatePicker(const char *id, CC_Date *date, CC_DatePickerOpts opts);
+
+#define DatePicker(id, date, ...)                                              \
+  CC_DatePicker((id), (date), (CC_DatePickerOpts){__VA_ARGS__})
 
 #ifdef __cplusplus
 }
