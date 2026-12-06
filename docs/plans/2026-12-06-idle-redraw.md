@@ -76,3 +76,16 @@ void CC_RequestFrames(double seconds);
 - [ ] Step 1: Add `CC_RequestFrames(0); /* the canvas animates every frame */` (landing: `/* the starfield twinkles every frame */`) on the line after each time read.
 - [ ] Step 2: Run the verify clause.
 - [ ] Step 3: Commit: `Request frames in the examples so their animations run while ccompose idles`.
+
+### Task 3: Draw a frame after done callbacks run → verify: `cmake --build build-headless && ctest --test-dir build-headless --output-on-failure` exits 0 and lists `ccompose_redraw_test` as passed, and `clang-format --dry-run --Werror src/task.c tests/redraw_test.c` exits 0
+
+**Blocked by:** Task 1
+
+**Files:**
+- Modify: `src/task.c` (`cc__task_poll` returns `busy || n > 0`, so the frame after a done callback draws its result and polls any task the callback spawned)
+- Modify: `tests/redraw_test.c` (the task case also asserts that the frame whose `CC_Begin` runs the done callback sets `cc__redraw_wanted`)
+
+- [ ] Step 1: Make the edit in `src/task.c` and update its doc comment in `src/internal.h` to say it returns true while any slot is in use or a done callback ran.
+- [ ] Step 2: Extend the test as listed.
+- [ ] Step 3: Run the verify clause.
+- [ ] Step 4: Commit: `Draw the frame after a task's done callback so its result shows while idle`.
