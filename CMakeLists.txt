@@ -89,6 +89,7 @@ function(ccompose_define_library target)
         src/element.c
         src/leaf.c
         src/progress.c
+        src/stepper.c
         src/text_input.c
         src/shadow.c
         src/draw.c
@@ -232,6 +233,7 @@ if(CCOMPOSE_BUILD_TESTS)
     ccompose_add_test(ccompose_draw_helpers_test  tests/draw_helpers_test.c)
     ccompose_add_test(ccompose_font_atlas_test    tests/font_atlas_test.c)
     ccompose_add_test(ccompose_toggle_test        tests/toggle_test.c)
+    ccompose_add_test(ccompose_stepper_test tests/stepper_test.c)
 endif()
 
 # ---------- Install / export ----------

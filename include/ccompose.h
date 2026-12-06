@@ -120,6 +120,7 @@
 #include "ccompose/progress.h"
 #include "ccompose/scroll.h"
 #include "ccompose/shadow.h"
+#include "ccompose/stepper.h"
 #include "ccompose/sugar.h"
 #include "ccompose/task.h"
 #include "ccompose/text.h"
