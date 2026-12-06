@@ -21,19 +21,20 @@
  *    CC_Shutdown, which closes the window and the context with it.
  *
  * 2. Size. The callback receives the element's bounding box every frame,
- *    so a white texture stretched over bb in shader mode always fills the box,
- *    whatever size the layout gives it. The shader gets the size as a
+ *    so a white texture stretched over bb in shader mode always fills the
+ *    box, whatever size the layout gives it. The shader gets the size as a
  *    uniform. Nothing needs resizing.
  *
  * 3. Where the callback runs. ccompose calls Draw callbacks from CC_End,
  *    between raylib's BeginDrawing and EndDrawing, with a scissor set to
  *    the box. BeginShaderMode and EndShaderMode are safe here. Do not call
  *    BeginDrawing again. A shader that needs several passes would render
- *    into a RenderTexture2D first: BeginTextureMode changes the projection
- *    and ignores the scissor, so do those passes before CC_Begin (or in a
- *    callback, then restore the scissor yourself), recreate the texture
- *    when bb changes size, and draw it with DrawTextureRec, flipping the
- *    source height because render textures are stored upside down.
+ *    into a RenderTexture2D first: BeginTextureMode changes the target and
+ *    the projection but keeps the scissor ccompose set for the box, which
+ *    would clip the offscreen pass, so do those passes before CC_Begin,
+ *    recreate the texture when bb changes size, and draw it with
+ *    DrawTextureRec, flipping the source height because render textures
+ *    are stored upside down.
  *
  * 4. Uniforms. Time comes from CC_Time and the mouse from raylib's
  *    GetMousePosition, which is in the same pixels as bb. The shader reads
