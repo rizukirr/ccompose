@@ -215,3 +215,15 @@ and unload it next to the shader: `UnloadTexture(g_state.white);` right before `
 
 - [ ] Step 4: In the top comment, point 2 says "drawing a rectangle over bb" and point 4 says raylib maps fragTexCoord "from 0,0 at the top left of the rectangle". Reword both to the white texture stretched over bb, and add one sentence to point 4: DrawRectangleRec would not work, because raylib draws shapes with a 1 pixel region of its default font texture, so a rectangle's fragTexCoord barely changes across it. In the second `Text` of `frame`, say "one texture drawn in shader mode" instead of "one rectangle drawn in shader mode".
 - [ ] Step 5: `clang-format -i examples/shader.c`, run the Task 1 clause, commit with subject `Draw the shader example's box with a white texture so the shader sees the whole box (#35)` and a `Tested:` trailer. No Co-Authored-By trailer, no Generated line.
+
+### Task 3: correct the scissor sentence → verify: the Task 1 clause passes, and `grep -c "ignores the scissor" examples/shader.c` prints 0
+
+**Blocked by:** 2
+
+Finding (verify round 2): raylib's `BeginTextureMode` binds the framebuffer and sets the viewport and projection but never touches the scissor, so the scissor ccompose set for the box stays on and clips the offscreen pass at the box's screen coordinates. The comment says the opposite.
+
+**Files:**
+- Modify: `examples/shader.c`
+
+- [ ] Step 1: In point 3 of the top comment, replace "BeginTextureMode changes the projection and ignores the scissor, so do those passes before CC_Begin (or in a callback, then restore the scissor yourself)," with "BeginTextureMode changes the target and the projection but keeps the scissor ccompose set for the box, which would clip the offscreen pass, so do those passes before CC_Begin," keeping the rest of the sentence. Reflow the paragraph so no comment line passes 80 columns, including the "so a white texture stretched over bb" line in point 2.
+- [ ] Step 2: `clang-format -i examples/shader.c`, run the clause, commit with subject `Correct the shader example's note on BeginTextureMode and the scissor (#35)` and a `Tested:` trailer. No Co-Authored-By trailer, no Generated line.
