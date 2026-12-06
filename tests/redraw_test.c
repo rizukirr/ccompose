@@ -11,8 +11,8 @@
  * */
 
 #include <assert.h>
-#include <stdatomic.h>
 #include <stdbool.h>
+#include <time.h>
 
 #include "ccompose.h"
 
@@ -24,20 +24,27 @@ static void wait_at_least(double seconds) {
   }
 }
 
-static atomic_bool release;
-static atomic_bool done_ran;
+/* Set by the done callback, which runs on the main thread inside CC_Begin. */
+static bool done_ran;
 
+/* Spins on the wall clock, not CC_Time, whose headless clock writes a static.
+ */
 static void spin_work(CC_Task t, void *arg) {
   (void)t;
   (void)arg;
-  while (!atomic_load(&release)) {
-  }
+  struct timespec start, now;
+  timespec_get(&start, TIME_UTC);
+  do {
+    timespec_get(&now, TIME_UTC);
+  } while ((double)(now.tv_sec - start.tv_sec) +
+               (double)(now.tv_nsec - start.tv_nsec) / 1e9 <
+           0.3);
 }
 
 static void mark_done(CC_Task t, void *arg) {
   (void)t;
   (void)arg;
-  atomic_store(&done_ran, true);
+  done_ran = true;
 }
 
 static void empty_frame(void) {
@@ -91,20 +98,18 @@ int main(void) {
   empty_frame();
   assert(!cc__redraw_wanted);
 
-  atomic_store(&release, false);
-  atomic_store(&done_ran, false);
+  done_ran = false;
   CC_Task task = CC_Spawn(spin_work, mark_done, NULL);
   assert(task.id != 0);
   empty_frame();
   assert(cc__redraw_wanted);
   empty_frame();
   assert(cc__redraw_wanted);
-  atomic_store(&release, true);
-  for (int i = 0; i < 5000 && !atomic_load(&done_ran); i++) {
+  for (int i = 0; i < 5000 && !done_ran; i++) {
     empty_frame();
     wait_at_least(0.001);
   }
-  assert(atomic_load(&done_ran));
+  assert(done_ran);
   /* The frame whose CC_Begin ran the callback still wants a redraw. */
   assert(cc__redraw_wanted);
   empty_frame();
