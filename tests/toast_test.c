@@ -83,6 +83,14 @@ int main(void) {
   empty_frame();
   assert(!cc__redraw_wanted);
 
+  /* The first frame uses up CC_ShowToast's one-frame request, so the
+   * second frame only wants a redraw if Toast itself asks for one. */
+  CC_ShowToast("Long", 1.0);
+  frame(&cmds);
+  frame(&cmds);
+  assert(cc__redraw_wanted);
+  CC_ShowToast(NULL, 0);
+
   CC_ShowToast("x", 0);
   assert(frame(&cmds));
   assert(has_text(cmds, "x"));
@@ -96,6 +104,17 @@ int main(void) {
   CC_ShowToast(longmsg, 1.0);
   assert(frame(&cmds));
   assert(find_text(cmds, NULL) == 255);
+
+  /* A 2 byte character at bytes 254 and 255 would be split by the cut, so
+   * it is dropped whole. */
+  char utf8msg[257];
+  memset(utf8msg, 'a', 254);
+  utf8msg[254] = '\xC3';
+  utf8msg[255] = '\xA9';
+  utf8msg[256] = '\0';
+  CC_ShowToast(utf8msg, 1.0);
+  assert(frame(&cmds));
+  assert(find_text(cmds, NULL) == 254);
 
   CC_ShowToast("Kept", 10);
   CC_Shutdown();

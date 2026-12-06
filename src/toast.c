@@ -17,7 +17,16 @@ void CC_ShowToast(const char *message, double seconds) {
     cc__toast_shutdown();
     return;
   }
-  snprintf(cc__toast_text, sizeof cc__toast_text, "%s", message);
+  int n = snprintf(cc__toast_text, sizeof cc__toast_text, "%s", message);
+  if (n >= (int)sizeof cc__toast_text) {
+    /* Cut at a character boundary, not inside a UTF-8 sequence. The first
+     * dropped byte is message[end]. While it continues a character, that
+     * character's earlier bytes go too. */
+    size_t end = sizeof cc__toast_text - 1;
+    while (end > 0 && ((unsigned char)message[end] & 0xC0) == 0x80)
+      end--;
+    cc__toast_text[end] = '\0';
+  }
   cc__toast_until = CC_Time() + (seconds > 0.0 ? seconds : 3.0);
   CC_RequestFrames(0);
 }
