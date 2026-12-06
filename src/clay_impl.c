@@ -7,6 +7,7 @@
 
 #define CLAY_IMPLEMENTATION
 #include "internal.h"
+#include <math.h>
 
 Clay_CornerRadius cc__clamp_corners(Clay_CornerRadius r, float width,
                                     float height) {
@@ -17,6 +18,33 @@ Clay_CornerRadius cc__clamp_corners(Clay_CornerRadius r, float width,
   for (int i = 0; i < 4; i++)
     *c[i] = *c[i] > max ? max : (*c[i] > 0 ? *c[i] : 0);
   return r;
+}
+
+int cc__rounded_rect_fan(float x, float y, float w, float h,
+                         Clay_CornerRadius r, int segments, float *xy) {
+  float rad[4] = {r.topLeft, r.bottomLeft, r.bottomRight, r.topRight};
+  float cx[4] = {x + rad[0], x + rad[1], x + w - rad[2], x + w - rad[3]};
+  float cy[4] = {y + rad[0], y + h - rad[1], y + h - rad[2], y + rad[3]};
+  int n = 0;
+  xy[n++] = x + w * 0.5f;
+  xy[n++] = y + h * 0.5f;
+  for (int k = 0; k < 4; k++) {
+    if (!(rad[k] > 0)) {
+      xy[n++] = cx[k];
+      xy[n++] = cy[k];
+      continue;
+    }
+    float start = (270.0f - 90.0f * k) * 3.14159265f / 180.0f;
+    for (int s = 0; s <= segments; s++) {
+      float a = start - 1.57079633f * s / segments;
+      xy[n++] = cx[k] + rad[k] * cosf(a);
+      xy[n++] = cy[k] + rad[k] * sinf(a);
+    }
+  }
+  xy[n] = xy[2];
+  xy[n + 1] = xy[3];
+  n += 2;
+  return n / 2;
 }
 
 #ifndef CCOMPOSE_NO_BACKEND
