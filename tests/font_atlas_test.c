@@ -4,7 +4,8 @@
  *   1. Each font id gets the largest fontSize drawn with it.
  *   2. A size above CC_FONT_MAX_ATLAS_SIZE is capped.
  *   3. Commands that are not text are ignored.
- *   4. Font ids at or past count are left alone.
+ *   4. Sizes round up to a multiple of 16 before the cap.
+ *   5. Font ids at or past count are left alone.
  * */
 
 #include <assert.h>
@@ -37,6 +38,14 @@ int main(void) {
   assert(want[1] == 48);
   assert(want[2] == CC_FONT_MAX_ATLAS_SIZE);
   assert(want[3] == 0);
+
+  Clay_RenderCommand one[1] = {0};
+  set_text(&one[0], 3, 20);
+  Clay_RenderCommandArray small = {
+      .capacity = 1, .length = 1, .internalArray = one};
+  int round[4] = {0, 0, 0, 0};
+  cc__font_wanted_sizes(small, round, 4);
+  assert(round[3] == 32);
 
   Clay_RenderCommandArray none = {0};
   int zero[4] = {0, 0, 0, 0};

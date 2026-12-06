@@ -22,9 +22,9 @@ extern "C" {
  *
  * The glyph atlas is mipmapped and sampled trilinearly, so one font
  * loaded at the largest size you draw stays clean at smaller sizes.
- * Text drawn larger than base_size rebuilds the atlas at the drawn size, up
- * to CC_FONT_MAX_ATLAS_SIZE, so it stays sharp. Font 0, raylib's bitmap
- * default, is never rebuilt.
+ * Text drawn larger than base_size rebuilds the atlas at the drawn size rounded
+ * up to a multiple of 16, up to CC_FONT_MAX_ATLAS_SIZE, so it stays sharp. Font
+ * 0, raylib's bitmap default, is never rebuilt.
  *
  * Example:
  *

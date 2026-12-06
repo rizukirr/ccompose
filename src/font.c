@@ -9,6 +9,8 @@ CC_Color cc__font_global_color = {255.0f, 255.0f, 255.0f, 255.0f};
 int cc__font_global_id = 0;
 int cc__font_global_size = CC_DEFAULT_FONT_SIZE;
 
+#define CC_FONT_ATLAS_STEP 16
+
 void cc__font_wanted_sizes(Clay_RenderCommandArray commands, int *want,
                            int count) {
   for (int32_t i = 0; i < commands.length; ++i) {
@@ -19,6 +21,9 @@ void cc__font_wanted_sizes(Clay_RenderCommandArray commands, int *want,
     if (id >= count)
       continue;
     int size = cmd->renderData.text.fontSize;
+    /* Round up so a size that animates upward does not reload every frame. */
+    size = (size + CC_FONT_ATLAS_STEP - 1) / CC_FONT_ATLAS_STEP *
+           CC_FONT_ATLAS_STEP;
     if (size > CC_FONT_MAX_ATLAS_SIZE)
       size = CC_FONT_MAX_ATLAS_SIZE;
     if (size > want[id])
@@ -74,8 +79,12 @@ bool cc__font_grow(Clay_RenderCommandArray commands) {
     if (!cc__font_paths[id] || want[id] <= cc__fonts[id].baseSize)
       continue;
     Font f = cc__font_load(cc__font_paths[id], want[id]);
-    if (f.glyphCount == 0)
+    if (f.glyphCount == 0) {
+      /* Keep the old atlas and never retry this font. */
+      free(cc__font_paths[id]);
+      cc__font_paths[id] = NULL;
       continue;
+    }
     UnloadFont(cc__fonts[id]);
     cc__fonts[id] = f;
     changed = true;

@@ -27,8 +27,9 @@ extern int cc__font_global_id;
 extern int cc__font_global_size;
 
 /* For each font id below count, raise want[id] to the largest fontSize any
- * text command in commands draws with it, capped at CC_FONT_MAX_ATLAS_SIZE.
- * The caller zeroes want. Ids at or past count are ignored. */
+ * text command in commands draws with it, rounded up to a multiple of 16 and
+ * capped at CC_FONT_MAX_ATLAS_SIZE. The caller zeroes want. Ids at or past
+ * count are ignored. */
 void cc__font_wanted_sizes(Clay_RenderCommandArray commands, int *want,
                            int count);
 
