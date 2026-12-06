@@ -21,7 +21,7 @@
  *    CC_Shutdown, which closes the window and the context with it.
  *
  * 2. Size. The callback receives the element's bounding box every frame,
- *    so drawing a rectangle over bb in shader mode always fills the box,
+ *    so a white texture stretched over bb in shader mode always fills the box,
  *    whatever size the layout gives it. The shader gets the size as a
  *    uniform. Nothing needs resizing.
  *
@@ -38,8 +38,11 @@
  * 4. Uniforms. Time comes from CC_Time and the mouse from raylib's
  *    GetMousePosition, which is in the same pixels as bb. The shader reads
  *    fragTexCoord, which raylib maps from 0,0 at the top left of the
- *    rectangle to 1,1 at the bottom right. gl_FragCoord would be flipped
- *    and scaled on high DPI screens.
+ *    stretched texture to 1,1 at the bottom right. DrawRectangleRec would
+ *    not work, because raylib draws shapes with a 1 pixel region of its
+ *    default font texture, so a rectangle's fragTexCoord barely changes
+ *    across it. gl_FragCoord would be flipped and scaled on high DPI
+ *    screens.
  *
  * 5. Idle redraw. ccompose draws a frame only on input by default, so an
  *    animation calls CC_RequestFrames(0) every frame it runs. */
@@ -83,6 +86,7 @@ typedef struct {
   int size_loc;
   int time_loc;
   int mouse_loc;
+  Texture2D white;
 } ShaderState;
 
 static ShaderState g_state;
@@ -102,7 +106,9 @@ static void paint_shader(CC_BoundingBox bb, void *user) {
   SetShaderValue(s->shader, s->mouse_loc, local_mouse, SHADER_UNIFORM_VEC2);
 
   BeginShaderMode(s->shader);
-  DrawRectangleRec((Rectangle){bb.x, bb.y, bb.width, bb.height}, WHITE);
+  DrawTexturePro(s->white, (Rectangle){0, 0, 1, 1},
+                 (Rectangle){bb.x, bb.y, bb.width, bb.height}, (Vector2){0, 0},
+                 0.0f, WHITE);
   EndShaderMode();
 }
 
@@ -115,7 +121,7 @@ static void frame(void) {
                             .childGap = 16}) {
     Text("Fragment shader in a Draw callback", .textColor = COLOR_TEXT,
          .fontSize = 24);
-    Text("The box below is one rectangle drawn in shader mode. Resize the "
+    Text("The box below is one texture drawn in shader mode. Resize the "
          "window or move the mouse over it.",
          .textColor = COLOR_MUTED, .fontSize = 16,
          .wrapMode = CC_TEXT_WRAP_WORDS);
@@ -144,9 +150,17 @@ int main(void) {
   g_state.time_loc = GetShaderLocation(g_state.shader, "uTime");
   g_state.mouse_loc = GetShaderLocation(g_state.shader, "uMouse");
 
+  /* A 1x1 white texture to draw the box with. Its full source rectangle
+   * gives fragTexCoord 0,0 at the top left of the box and 1,1 at the
+   * bottom right. */
+  Image pixel = GenImageColor(1, 1, WHITE);
+  g_state.white = LoadTextureFromImage(pixel);
+  UnloadImage(pixel);
+
   CC_RUN_LOOP(frame);
 
   /* Before CC_Shutdown: it closes the window and the GL context. */
+  UnloadTexture(g_state.white);
   UnloadShader(g_state.shader);
   CC_Shutdown();
   return 0;
