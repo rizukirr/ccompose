@@ -20,7 +20,7 @@
 - Create: `tests/corner_radius_test.c`
 - Modify: `CMakeLists.txt` (the `ccompose_add_test` list)
 
-- [ ] Step 1: In `src/clay_impl.c`, after `#include "internal.h"`, add:
+- [x] Step 1: In `src/clay_impl.c`, after `#include "internal.h"`, add:
 
 ```c
 Clay_CornerRadius cc__clamp_corners(Clay_CornerRadius r, float width,
@@ -35,7 +35,7 @@ Clay_CornerRadius cc__clamp_corners(Clay_CornerRadius r, float width,
 }
 ```
 
-- [ ] Step 2: In `src/internal.h`, inside the `clay_impl.c` section comment block and before its `#ifndef CCOMPOSE_NO_BACKEND`, add:
+- [x] Step 2: In `src/internal.h`, inside the `clay_impl.c` section comment block and before its `#ifndef CCOMPOSE_NO_BACKEND`, add:
 
 ```c
 /* Each corner clamped to [0, min(width, height) / 2], as CSS does, so an
@@ -44,7 +44,7 @@ Clay_CornerRadius cc__clamp_corners(Clay_CornerRadius r, float width,
                                     float height);
 ```
 
-- [ ] Step 3: Create `tests/corner_radius_test.c`:
+- [x] Step 3: Create `tests/corner_radius_test.c`:
 
 ```c
 /* Headless test - cc__clamp_corners.
@@ -84,9 +84,9 @@ int main(void) {
 }
 ```
 
-- [ ] Step 4: In `CMakeLists.txt`, after the `ccompose_add_test(ccompose_task_test ...)` line, add `ccompose_add_test(ccompose_corner_radius_test tests/corner_radius_test.c)` aligned with its neighbours.
-- [ ] Step 5: Run `cmake -S . -B build-headless -DCCOMPOSE_BACKEND_RAYLIB=OFF && cmake --build build-headless && ctest --test-dir build-headless --output-on-failure`
-- [ ] Step 6: Commit `src/clay_impl.c`, `src/internal.h`, `tests/corner_radius_test.c` and `CMakeLists.txt`.
+- [x] Step 4: In `CMakeLists.txt`, after the `ccompose_add_test(ccompose_task_test ...)` line, add `ccompose_add_test(ccompose_corner_radius_test tests/corner_radius_test.c)` aligned with its neighbours.
+- [x] Step 5: Run `cmake -S . -B build-headless -DCCOMPOSE_BACKEND_RAYLIB=OFF && cmake --build build-headless && ctest --test-dir build-headless --output-on-failure`
+- [x] Step 6: Commit `src/clay_impl.c`, `src/internal.h`, `tests/corner_radius_test.c` and `CMakeLists.txt`.
 
 ### Task 2: clamp radii at every renderer draw site → verify: `cmake -S . -B build && cmake --build build` exits 0, `ctest --test-dir build --output-on-failure` exits 0, and `grep -n 'cornerRadius' renderer/raylib/clay_renderer_raylib.c` shows no read of a render command's radius that reaches a draw call without passing through `cc__clamp_corners` (comment lines and the `CC_RoundedImageCacheEntry` docs excepted)
 
