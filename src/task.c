@@ -316,7 +316,7 @@ bool cc__task_poll(void) {
   /* Unlocked, so a done callback may spawn or cancel tasks. */
   for (int i = 0; i < n; i++)
     ready[i].done(ready[i].task, ready[i].arg);
-  return busy;
+  return busy || n > 0;
 }
 
 void cc__task_shutdown(void) {

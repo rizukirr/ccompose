@@ -35,7 +35,7 @@ extern int cc__font_count;
 /* ---------- task.c ---------- */
 
 /* Run the done callbacks of finished tasks. Called by CC_Begin. Returns
- * true while any task slot is still in use. */
+ * true while any task slot is in use or a done callback ran. */
 bool cc__task_poll(void);
 /* Cancel every task and stop the workers. Called by CC_Shutdown. */
 void cc__task_shutdown(void);

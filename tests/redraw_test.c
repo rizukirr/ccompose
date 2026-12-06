@@ -105,6 +105,8 @@ int main(void) {
     wait_at_least(0.001);
   }
   assert(atomic_load(&done_ran));
+  /* The frame whose CC_Begin ran the callback still wants a redraw. */
+  assert(cc__redraw_wanted);
   empty_frame();
   assert(!cc__redraw_wanted);
 
