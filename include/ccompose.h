@@ -77,6 +77,8 @@
  *   Input               CC_KeyDown, CC_KeyPressed, CC_ShortcutPressed,
  *                       CC_ModsDown, CC_MouseDown, CC_MousePressed,
  *                       CC_MouseDelta, CC_WheelDelta, CC_MouseActive
+ *   Draw helpers        CC_FillRect, CC_FillRoundedRect, CC_FillArc,
+ *                       CC_StrokeLine, CC_ToRaylibColor
  *   Transitions         DefineTransition(name, dur, .enter = {...}, ...)
  *                       CC_EaseOut, CC_Linear, CC_EaseIn, CC_EaseInOut
  *

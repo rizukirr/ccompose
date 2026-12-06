@@ -72,6 +72,8 @@ extern bool cc__redraw_wanted;
 bool cc__clay_animating(void);
 
 #ifndef CCOMPOSE_NO_BACKEND
+/* Fill a box with per-corner radii using the renderer's own fill. */
+void cc__fill_box(Clay_BoundingBox bb, Clay_CornerRadius r, Clay_Color c);
 void cc__backend_init(void);
 void cc__backend_after_clay_init(void);
 void cc__backend_begin_frame(void);
