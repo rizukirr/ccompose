@@ -47,6 +47,26 @@ int cc__rounded_rect_fan(float x, float y, float w, float h,
   return n / 2;
 }
 
+bool cc__clay_animating(void) {
+  Clay_Context *context = Clay_GetCurrentContext();
+  if (context == NULL)
+    return false;
+  for (int32_t i = 0; i < context->transitionDatas.length; i++) {
+    if (Clay__TransitionDataInternalArray_Get(&context->transitionDatas, i)
+            ->state != CLAY_TRANSITION_STATE_IDLE)
+      return true;
+  }
+  for (int32_t i = 0; i < context->scrollContainerDatas.length; i++) {
+    Clay__ScrollContainerDataInternal *d =
+        Clay__ScrollContainerDataInternalArray_Get(
+            &context->scrollContainerDatas, i);
+    if (d->scrollMomentum.x != 0 || d->scrollMomentum.y != 0 ||
+        d->pointerScrollActive)
+      return true;
+  }
+  return false;
+}
+
 #ifndef CCOMPOSE_NO_BACKEND
 
 #include "clay_renderer_raylib.c"
@@ -77,7 +97,7 @@ void cc__backend_begin_frame(void) {
                               GetFrameTime());
 }
 
-void cc__backend_end_frame(Clay_RenderCommandArray commands) {
+void cc__backend_end_frame(Clay_RenderCommandArray commands, bool redraw) {
   BeginDrawing();
   ClearBackground((Color){
       (unsigned char)cc__background_color.r,
@@ -86,7 +106,13 @@ void cc__backend_end_frame(Clay_RenderCommandArray commands) {
       (unsigned char)cc__background_color.a,
   });
   Clay_Raylib_Render(commands, cc__fonts);
+  if (redraw)
+    DisableEventWaiting();
+  else
+    EnableEventWaiting();
   EndDrawing();
+  if (!redraw)
+    CC_RequestFrames(0.1); /* the wait returned on input */
 }
 
 void cc__backend_shutdown(void) {

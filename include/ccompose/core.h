@@ -27,6 +27,9 @@ extern "C" {
  *     }
  *     CC_Shutdown();               // also runs via atexit()
  *
+ * ccompose idles: after a frame it waits for input before drawing the
+ * next one, unless something asked for frames (see CC_RequestFrames).
+ *
  * You don't have to call CC_Shutdown() — it's registered with atexit()
  * inside CC_Init() — but doing so makes teardown order explicit if you
  * care.
@@ -175,6 +178,16 @@ double CC_Time(void);
  * the second frame, before CC_Init() and after CC_Shutdown(). The raylib
  * backend reads GetFrameTime(). */
 float CC_FrameTime(void);
+
+/* Keep drawing frames for at least `seconds` from now, for animations.
+ * ccompose is idle by default: after a frame it waits for input before
+ * drawing the next one. 0 or less asks for the next frame only, so an
+ * animation calls CC_RequestFrames(0) every frame it runs. A shorter
+ * request never cuts a longer one short. ccompose's own animating parts,
+ * such as a focused text field, an indeterminate progress, a transition,
+ * scroll momentum and a running CC_Spawn task, request frames
+ * themselves. */
+void CC_RequestFrames(double seconds);
 
 #ifdef __cplusplus
 }
