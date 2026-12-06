@@ -222,6 +222,7 @@ if(CCOMPOSE_BUILD_TESTS)
     ccompose_add_test(ccompose_task_test          tests/task_test.c)
     ccompose_add_test(ccompose_corner_radius_test tests/corner_radius_test.c)
     ccompose_add_test(ccompose_rounded_fan_test   tests/rounded_fan_test.c)
+    ccompose_add_test(ccompose_time_test          tests/time_test.c)
 endif()
 
 # ---------- Install / export ----------

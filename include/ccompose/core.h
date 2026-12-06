@@ -165,6 +165,17 @@ CC_RenderCommandArray CC_End(void);
  * frame size without opening a real window. */
 void CC_SetViewport(float width, float height);
 
+/* Seconds since CC_Init(), for timers and animation without raylib.
+ * Returns 0 before CC_Init() and after CC_Shutdown(), and never
+ * decreases in between. The raylib backend reads GetTime(). Headless
+ * builds read the system clock. */
+double CC_Time(void);
+
+/* Seconds between the starts of the last two frames. Returns 0 before
+ * the second frame, before CC_Init() and after CC_Shutdown(). The raylib
+ * backend reads GetFrameTime(). */
+float CC_FrameTime(void);
+
 #ifdef __cplusplus
 }
 #endif
