@@ -17,3 +17,4 @@ endfunction()
 
 ccompose_add_example(ccompose_demo    demo.c)
 ccompose_add_example(ccompose_landing landing.c)
+ccompose_add_example(ccompose_shader  shader.c)
