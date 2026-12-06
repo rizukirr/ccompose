@@ -97,6 +97,7 @@ function(ccompose_define_library target)
         src/scroll.c
         src/easing.c
         src/task.c
+        src/input.c
     )
     target_compile_features(${target} PUBLIC c_std_${CCOMPOSE_C_STANDARD})
     set_target_properties(${target} PROPERTIES
@@ -223,6 +224,7 @@ if(CCOMPOSE_BUILD_TESTS)
     ccompose_add_test(ccompose_corner_radius_test tests/corner_radius_test.c)
     ccompose_add_test(ccompose_rounded_fan_test   tests/rounded_fan_test.c)
     ccompose_add_test(ccompose_time_test          tests/time_test.c)
+    ccompose_add_test(ccompose_input_test         tests/input_test.c)
 endif()
 
 # ---------- Install / export ----------
