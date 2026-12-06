@@ -89,3 +89,14 @@ void CC_RequestFrames(double seconds);
 - [ ] Step 2: Extend the test as listed.
 - [ ] Step 3: Run the verify clause.
 - [ ] Step 4: Commit: `Draw the frame after a task's done callback so its result shows while idle`.
+
+### Task 4: Drop stdatomic from the redraw test so it builds on MSVC → verify: `grep -c stdatomic tests/redraw_test.c` prints 0, `cmake --build build-headless && ctest --test-dir build-headless --output-on-failure` exits 0 and lists `ccompose_redraw_test` as passed, and `clang-format --dry-run --Werror tests/redraw_test.c` exits 0
+
+**Blocked by:** Task 3
+
+**Files:**
+- Modify: `tests/redraw_test.c`
+
+- [ ] Step 1: Remove `#include <stdatomic.h>` and both `atomic_bool` statics. The work function spins on the wall clock instead of a release flag: read `timespec_get(&ts, TIME_UTC)` (include `<time.h>`) at its start and loop until 0.3 s have passed. `done_ran` becomes a plain `static bool`, safe because done callbacks run on the main thread inside `CC_Begin`. Assert the two frames right after `CC_Spawn` want a redraw, then run frames (as today, up to 5000 with a 1 ms wait) until `done_ran`, keep the assert that the frame which ran the callback wants a redraw and the next empty frame does not. Update the header comment if it mentions the release flag.
+- [ ] Step 2: Run the verify clause.
+- [ ] Step 3: Commit: `Time the redraw test's task on the wall clock so the test builds with MSVC`.
