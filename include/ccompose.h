@@ -74,6 +74,9 @@
  *   Text macro          Text("string", ...)
  *   Leaf helpers        HSpacer(), VSpacer(), HDivider(), VDivider()
  *                       (auto-id, safe in loops)
+ *   Input               CC_KeyDown, CC_KeyPressed, CC_ShortcutPressed,
+ *                       CC_ModsDown, CC_MouseDown, CC_MousePressed,
+ *                       CC_MouseDelta, CC_WheelDelta, CC_MouseActive
  *   Transitions         DefineTransition(name, dur, .enter = {...}, ...)
  *                       CC_EaseOut, CC_Linear, CC_EaseIn, CC_EaseInOut
  *
@@ -110,6 +113,7 @@
 #include "ccompose/draw.h"
 #include "ccompose/element.h"
 #include "ccompose/image.h"
+#include "ccompose/input.h"
 #include "ccompose/leaf.h"
 #include "ccompose/progress.h"
 #include "ccompose/scroll.h"
