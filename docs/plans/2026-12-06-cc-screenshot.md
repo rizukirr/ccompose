@@ -19,7 +19,7 @@
 - Create: `tests/screenshot_test.c`
 - Modify: `CMakeLists.txt` (the `ccompose_add_test` list, after `ccompose_rounded_fan_test`)
 
-- [ ] Step 1: In `include/ccompose/core.h`, directly after `CC_RenderCommandArray CC_End(void);`, add:
+- [x] Step 1: In `include/ccompose/core.h`, directly after `CC_RenderCommandArray CC_End(void);`, add:
 
 ```c
 
@@ -35,7 +35,7 @@
 bool CC_Screenshot(const char *path);
 ```
 
-- [ ] Step 2: At the end of `src/core.c`, after `CC_End`, add:
+- [x] Step 2: At the end of `src/core.c`, after `CC_End`, add:
 
 ```c
 
@@ -58,7 +58,7 @@ bool CC_Screenshot(const char *path) {
 }
 ```
 
-- [ ] Step 3: Create `tests/screenshot_test.c`:
+- [x] Step 3: Create `tests/screenshot_test.c`:
 
 ```c
 /* Headless test - CC_Screenshot.
@@ -102,8 +102,8 @@ int main(void) {
 }
 ```
 
-- [ ] Step 4: In `CMakeLists.txt`, after the line `ccompose_add_test(ccompose_rounded_fan_test   tests/rounded_fan_test.c)`, add `ccompose_add_test(ccompose_screenshot_test    tests/screenshot_test.c)`.
-- [ ] Step 5: Run `clang-format -i include/ccompose/core.h src/core.c tests/screenshot_test.c`.
-- [ ] Step 6: Run `cmake -S . -B build-t6 -DCCOMPOSE_BACKEND_RAYLIB=OFF && cmake --build build-t6 && ctest --test-dir build-t6 --output-on-failure`.
-- [ ] Step 7: Run `cmake -S . -B build-t6r && cmake --build build-t6r`.
-- [ ] Step 8: Commit the four files, not the build directories, with a subject saying why and no Co-Authored-By trailer or Generated line.
+- [x] Step 4: In `CMakeLists.txt`, after the line `ccompose_add_test(ccompose_rounded_fan_test   tests/rounded_fan_test.c)`, add `ccompose_add_test(ccompose_screenshot_test    tests/screenshot_test.c)`.
+- [x] Step 5: Run `clang-format -i include/ccompose/core.h src/core.c tests/screenshot_test.c`.
+- [x] Step 6: Run `cmake -S . -B build-t6 -DCCOMPOSE_BACKEND_RAYLIB=OFF && cmake --build build-t6 && ctest --test-dir build-t6 --output-on-failure`.
+- [x] Step 7: Run `cmake -S . -B build-t6r && cmake --build build-t6r`.
+- [x] Step 8: Commit the four files, not the build directories, with a subject saying why and no Co-Authored-By trailer or Generated line.
