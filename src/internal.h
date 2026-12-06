@@ -117,4 +117,17 @@ void cc__leaf(CC_LayoutDirection dir, CC_ElementDeclaration decl);
 /* fallback when axis is the zero value (Fit with no bounds). */
 CC_SizingAxis cc__axis_or(CC_SizingAxis axis, CC_SizingAxis fallback);
 
+/* ---------- popup.c ---------- */
+
+/* Close any open popup and clear the dropdown highlight. Called by
+ * CC_Shutdown. */
+void cc__popup_reset(void);
+/* Escape closes the open popup. Returns true when it closed one. */
+bool cc__popup_key(CC_Key key);
+/* Up, Down, Home and End move the dropdown highlight within
+ * [0, count - 1]. Enter sets *selected to it, closes the popup and
+ * returns true. */
+bool cc__dropdown_key(CC_Key key, int count, int *selected);
+int cc__dropdown_highlight(void);
+
 #endif /* CCOMPOSE_INTERNAL_H */

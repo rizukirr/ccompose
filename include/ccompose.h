@@ -117,6 +117,7 @@
 #include "ccompose/image.h"
 #include "ccompose/input.h"
 #include "ccompose/leaf.h"
+#include "ccompose/popup.h"
 #include "ccompose/progress.h"
 #include "ccompose/scroll.h"
 #include "ccompose/shadow.h"
