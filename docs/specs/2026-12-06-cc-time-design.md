@@ -1,7 +1,7 @@
 ---
 title: cc-time
 date: 2026-12-06
-status: draft
+status: approved
 ---
 
 # cc-time: Design
