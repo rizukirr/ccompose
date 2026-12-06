@@ -1,7 +1,7 @@
 ---
 title: clamp-corner-radius
 date: 2026-12-06
-status: draft
+status: approved
 ---
 
 # clamp-corner-radius: Design
