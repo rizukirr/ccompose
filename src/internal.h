@@ -52,6 +52,16 @@ void cc__intern_shutdown(void);
 Clay_CornerRadius cc__clamp_corners(Clay_CornerRadius r, float width,
                                     float height);
 
+/* Outline of a box with per-corner radii as a triangle fan for raylib's
+ * DrawTriangleFan, written as x, y pairs into xy: the centre, then the
+ * perimeter counter-clockwise on screen (y down) from the top of the
+ * top-left corner, then the first perimeter point again. A rounded corner
+ * adds segments + 1 points, a square one adds 1, so xy needs room for
+ * 2 * (2 + 4 * (segments + 1)) floats. Radii must already be clamped.
+ * Returns the number of points. */
+int cc__rounded_rect_fan(float x, float y, float w, float h,
+                         Clay_CornerRadius r, int segments, float *xy);
+
 #ifndef CCOMPOSE_NO_BACKEND
 void cc__backend_init(void);
 void cc__backend_after_clay_init(void);
