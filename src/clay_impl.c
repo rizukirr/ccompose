@@ -71,6 +71,10 @@ bool cc__clay_animating(void) {
 
 #include "clay_renderer_raylib.c"
 
+void cc__fill_box(Clay_BoundingBox bb, Clay_CornerRadius r, Clay_Color c) {
+  cc__fill_rect(bb, r, CC_ToRaylibColor(c));
+}
+
 void cc__backend_init(void) {
   Clay_Raylib_Initialize(cc__window_width, cc__window_height, cc__window_title,
                          cc__window_flags);

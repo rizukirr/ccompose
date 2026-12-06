@@ -56,8 +56,20 @@ static void paint_canvas(CC_BoundingBox bb, void *user) {
     float cy = bb.y + ny * bb.height;
     float r = 5.0f + 3.0f * sinf(phase * 1.7f);
     unsigned char alpha = (unsigned char)(120 + 90 * sinf(phase * 0.8f));
-    DrawCircleV((Vector2){cx, cy}, r, (Color){170, 215, 220, alpha});
+    DrawCircleV((Vector2){cx, cy}, r,
+                CC_ToRaylibColor((CC_Color){170, 215, 220, alpha}));
   }
+
+  /* Faint accents drawn with the ccompose helpers, no raylib calls. */
+  CC_FillRoundedRect(
+      (CC_BoundingBox){bb.x + bb.width - 132, bb.y + 12, 120, 22},
+      (CC_CornerRadius){11, 4, 4, 11}, (CC_Color){170, 215, 220, 28});
+  CC_FillArc((CC_Vector2){bb.x + bb.width - 40, bb.y + bb.height - 40}, 14, 20,
+             s->t * 90.0f, s->t * 90.0f + 240.0f,
+             (CC_Color){170, 215, 220, 70});
+  CC_StrokeLine((CC_Vector2){bb.x + 16, bb.y + bb.height - 10},
+                (CC_Vector2){bb.x + bb.width - 16, bb.y + bb.height - 10}, 1,
+                (CC_Color){170, 215, 220, 40});
 }
 
 /* ------- shared frame state --------------------------------------------- */

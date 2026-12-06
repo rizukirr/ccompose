@@ -228,6 +228,7 @@ if(CCOMPOSE_BUILD_TESTS)
     ccompose_add_test(ccompose_redraw_test        tests/redraw_test.c)
     ccompose_add_test(ccompose_screenshot_test    tests/screenshot_test.c)
     ccompose_add_test(ccompose_id_test            tests/id_test.c)
+    ccompose_add_test(ccompose_draw_helpers_test  tests/draw_helpers_test.c)
 endif()
 
 # ---------- Install / export ----------
