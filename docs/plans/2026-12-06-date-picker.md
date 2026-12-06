@@ -21,7 +21,7 @@
 - Create: `tests/date_picker_test.c`
 - Modify: `CMakeLists.txt` (after `ccompose_add_test(ccompose_popup_test         tests/popup_test.c)`)
 
-- [ ] Step 1: In `include/ccompose/popup.h`, change the first comment line to `/* ccompose/popup.h: Popup, a floating block that closes on an outside` / ` * click or Escape, and Dropdown and DatePicker built on it.` and add before `#ifdef __cplusplus` / `}`:
+- [x] Step 1: In `include/ccompose/popup.h`, change the first comment line to `/* ccompose/popup.h: Popup, a floating block that closes on an outside` / ` * click or Escape, and Dropdown and DatePicker built on it.` and add before `#ifdef __cplusplus` / `}`:
 
 ```c
 /* A calendar date. month is 1 to 12, day is 1 to the month's length. */
@@ -77,7 +77,7 @@ bool CC_DatePicker(const char *id, CC_Date *date, CC_DatePickerOpts opts);
   CC_DatePicker((id), (date), (CC_DatePickerOpts){__VA_ARGS__})
 ```
 
-- [ ] Step 2: In `src/internal.h`, after `int cc__dropdown_highlight(void);`, add:
+- [x] Step 2: In `src/internal.h`, after `int cc__dropdown_highlight(void);`, add:
 
 ```c
 /* Left and Right move the date picker highlight a day, Up and Down a
@@ -88,7 +88,7 @@ bool cc__datepicker_key(CC_Key key, CC_Date *date);
 CC_Date cc__datepicker_highlight(void);
 ```
 
-- [ ] Step 3: In `src/popup.c`, change the first line to `/* popup.c: Popup scope and the Dropdown and DatePicker built on it. */`. Add the line `static CC_Date cc__date_highlight = {0};` after `static int cc__popup_highlight = 0;` and add `cc__date_highlight = (CC_Date){0};` to `cc__popup_reset`. Append at the end of the file:
+- [x] Step 3: In `src/popup.c`, change the first line to `/* popup.c: Popup scope and the Dropdown and DatePicker built on it. */`. Add the line `static CC_Date cc__date_highlight = {0};` after `static int cc__popup_highlight = 0;` and add `cc__date_highlight = (CC_Date){0};` to `cc__popup_reset`. Append at the end of the file:
 
 ```c
 /* ---------- DatePicker ---------- */
@@ -345,7 +345,7 @@ bool CC_DatePicker(const char *id, CC_Date *date, CC_DatePickerOpts opts) {
 }
 ```
 
-- [ ] Step 4: Create `tests/date_picker_test.c`:
+- [x] Step 4: Create `tests/date_picker_test.c`:
 
 ```c
 /* Headless test - DatePicker.
@@ -637,7 +637,7 @@ int main(void) {
 }
 ```
 
-- [ ] Step 5: In `CMakeLists.txt`, after `    ccompose_add_test(ccompose_popup_test         tests/popup_test.c)`, add `    ccompose_add_test(ccompose_date_picker_test   tests/date_picker_test.c)`.
-- [ ] Step 6: Run `clang-format -i include/ccompose/popup.h src/popup.c src/internal.h tests/date_picker_test.c`.
-- [ ] Step 7: Run the verify clause.
-- [ ] Step 8: Commit.
+- [x] Step 5: In `CMakeLists.txt`, after `    ccompose_add_test(ccompose_popup_test         tests/popup_test.c)`, add `    ccompose_add_test(ccompose_date_picker_test   tests/date_picker_test.c)`.
+- [x] Step 6: Run `clang-format -i include/ccompose/popup.h src/popup.c src/internal.h tests/date_picker_test.c`.
+- [x] Step 7: Run the verify clause.
+- [x] Step 8: Commit.
