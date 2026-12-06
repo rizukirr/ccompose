@@ -128,6 +128,17 @@ void CC_Begin(void);
  * commands without drawing anything. */
 CC_RenderCommandArray CC_End(void);
 
+/* Save the frame CC_End() just drew to an image file at `path`, for
+ * visual tests and bug reports. Call it after CC_End() and before the
+ * next CC_Begin(). raylib picks the format from the extension, so use
+ * ".png". The image is the window's size in render pixels, which is
+ * larger than the layout size on a high DPI display.
+ *
+ * Returns true when the file was written. Returns false and writes
+ * nothing when path is NULL, before CC_Init(), and always in headless
+ * mode (CCOMPOSE_NO_BACKEND), where there is no window to read. */
+bool CC_Screenshot(const char *path);
+
 /* Run the main loop by repeatedly calling the user-supplied frame
  * function until the window closes. Portable across native and web:
  *

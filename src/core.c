@@ -219,3 +219,21 @@ CC_RenderCommandArray CC_End(void) {
 #endif
   return commands;
 }
+
+bool CC_Screenshot(const char *path) {
+#ifndef CCOMPOSE_NO_BACKEND
+  if (path == NULL || !cc__initialized)
+    return false;
+  /* vibekit: reads the back buffer after EndDrawing swapped it, as
+   * raylib's own F12 screenshot does. GL leaves it undefined, so a driver
+   * that discards it gives a blank image. Upgrade path: capture inside
+   * cc__backend_end_frame before EndDrawing. */
+  Image img = LoadImageFromScreen();
+  bool ok = ExportImage(img, path);
+  UnloadImage(img);
+  return ok;
+#else
+  (void)path;
+  return false;
+#endif
+}
