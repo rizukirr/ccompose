@@ -134,6 +134,7 @@ int main(void) {
   CC_SetWindowFlags(FLAG_WINDOW_HIDDEN);
   for (int session = 0; session < 3; ++session) {
     CC_Init();
+    CC_RequestFrames(60); /* or a slow frame leaves it waiting for input */
     frame();
     frame();
     own_fonts();
