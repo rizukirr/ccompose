@@ -255,6 +255,12 @@ if(CCOMPOSE_BUILD_TESTS)
             ccompose)
         set_tests_properties(ccompose_backend_test ccompose_clipboard_test
             PROPERTIES SKIP_RETURN_CODE 77)
+        if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+            ccompose_add_test(ccompose_no_window_test tests/no_window_test.c
+                ccompose)
+            set_tests_properties(ccompose_no_window_test
+                PROPERTIES SKIP_RETURN_CODE 77)
+        endif()
     endif()
 endif()
 

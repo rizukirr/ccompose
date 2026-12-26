@@ -89,7 +89,9 @@ void CC_SetErrorHandler(void (*handler)(CC_ErrorData));
  *   - Calls Clay_Initialize with the stored viewport + error handler
  *   - Installs Raylib_MeasureText as Clay's measure function
  *   - Registers CC_Shutdown with atexit()
- * Subsequent calls are no-ops. */
+ * Prints an error and exits with EXIT_FAILURE if the window cannot open or
+ * the arena cannot be allocated. raylib 5.5 itself crashes first when the
+ * process's first window cannot open. Subsequent calls are no-ops. */
 void CC_Init(void);
 
 /* Unload custom fonts, Clay_Raylib_Close (closes the window), free the
