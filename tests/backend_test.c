@@ -6,6 +6,9 @@
  *      the default font, both just past the font table and far past it.
  *   3. An app that calls Clay_Raylib_Render itself draws with the fonts in
  *      the array it passes.
+ *   4. A rounded image keeps its transparent pixels and cuts each corner by
+ *      its own radius, also inside a render texture the app opened.
+ *   5. A color overlay still applies after a rounded border.
  * */
 
 #include <assert.h>
@@ -74,6 +77,52 @@ static void own_fonts(void) {
   assert(ink(fonts, 1) != ink(fonts, 0) && "own font ignored");
 }
 
+static bool near(Color a, Color b) {
+  return abs(a.r - b.r) < 8 && abs(a.g - b.g) < 8 && abs(a.b - b.b) < 8;
+}
+
+static void rounded(void) {
+  const Color pure_blue = {0, 0, 255, 255};
+  /* Left half clear, right half red. */
+  Image half = GenImageColor(40, 40, BLANK);
+  ImageDrawRectangle(&half, 20, 0, 20, 40, RED);
+  Texture2D texture = LoadTextureFromImage(half);
+  UnloadImage(half);
+  CC_Sizing size = {Fixed(40), Fixed(40)};
+
+  CC_Begin();
+  Row("row") {
+    Image("image", ImgFill(&texture), .layout = {.sizing = size},
+          .cornerRadius = RadiusTopBottom(16, 0));
+    Row("tinted", .overlayColor = Color(0, 0, 255, 255)) {
+      Box("bordered", .layout = {.sizing = size}, .cornerRadius = RadiusAll(8),
+          .border = {.color = Color(255, 0, 0, 255), .width = BorderAll(4)}) {}
+      Box("plain", .layout = {.sizing = size},
+          .backgroundColor = Color(255, 0, 0, 255)) {}
+    }
+  }
+  CC_RenderCommandArray cmds = Clay_EndLayout(0.0f);
+  RenderTexture2D target = LoadRenderTexture(120, 40);
+  BeginTextureMode(target);
+  ClearBackground(GREEN);
+  Font font = GetFontDefault();
+  Clay_Raylib_Render(cmds, &font);
+  EndTextureMode();
+  Image out = LoadImageFromTexture(target.texture);
+  ImageFlipVertical(&out);
+
+  assert(near(GetImageColor(out, 10, 20), GREEN) && "clear pixels filled");
+  assert(near(GetImageColor(out, 30, 20), RED));
+  assert(near(GetImageColor(out, 38, 1), GREEN) && "top corner not cut");
+  assert(near(GetImageColor(out, 38, 38), RED) && "square corner cut");
+  assert(near(GetImageColor(out, 42, 20), pure_blue) && "border");
+  assert(near(GetImageColor(out, 60, 20), GREEN) && "border filled its box");
+  assert(near(GetImageColor(out, 100, 20), pure_blue) && "overlay lost");
+  UnloadImage(out);
+  UnloadRenderTexture(target);
+  UnloadTexture(texture);
+}
+
 int main(void) {
 #ifdef __linux__
   if (getenv("DISPLAY") == NULL && getenv("WAYLAND_DISPLAY") == NULL) {
@@ -88,6 +137,7 @@ int main(void) {
     frame();
     frame();
     own_fonts();
+    rounded();
     CC_Shutdown();
   }
   return 0;

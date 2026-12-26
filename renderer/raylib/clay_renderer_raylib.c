@@ -261,110 +261,12 @@ typedef struct {
 } CC_ImageRef;
 #endif
 
-/* --- Rounded image cache (ccompose divergence from upstream Clay) ---
- *
- * Clay computes cornerRadius for IMAGE render commands and forwards it via
- * Clay_ImageRenderData.cornerRadius, but upstream's raylib renderer ignores
- * that field and always draws images into a square bounding box. This block
- * adds a small RenderTexture2D cache so images with cornerRadius > 0 render
- * with rounded corners via a BLEND_MULTIPLIED mask pass:
- *
- *   1. Look up (or allocate) a RenderTexture2D matching the bounding box,
- *      keyed on the Clay element id.
- *   2. Clear the RT to transparent; draw a white DrawRectangleRounded at
- *      full size — that's the alpha mask.
- *   3. Switch to BLEND_MULTIPLIED and draw the source texture over the mask.
- *      Where the mask is white the texture survives; where it's transparent
- *      it multiplies to zero and disappears.
- *   4. Blit the RT to the screen at the image's bounding box (with the Y
- *      flip that GL framebuffers require).
- *
- * Entries are evicted if unused for >STALE_FRAMES, or when the table is
- * full (oldest wins). Render textures are unloaded on eviction and on
- * Clay_Raylib_Close(). */
-#define CC_ROUNDED_IMAGE_CACHE_SIZE 32
-#define CC_ROUNDED_IMAGE_STALE_FRAMES 120
-
-typedef struct {
-  uint32_t id; // 0 = empty slot
-  int width;
-  int height;
-  RenderTexture2D rt;
-  uint32_t last_frame;
-} CC_RoundedImageCacheEntry;
-
-static CC_RoundedImageCacheEntry
-    cc__rounded_image_cache[CC_ROUNDED_IMAGE_CACHE_SIZE];
-static uint32_t cc__rounded_image_frame = 0;
-
-static void cc__rounded_image_cache_free_all(void) {
-  for (int i = 0; i < CC_ROUNDED_IMAGE_CACHE_SIZE; ++i) {
-    if (cc__rounded_image_cache[i].id != 0) {
-      UnloadRenderTexture(cc__rounded_image_cache[i].rt);
-      cc__rounded_image_cache[i] = (CC_RoundedImageCacheEntry){0};
-    }
-  }
-}
-
-static void cc__rounded_image_cache_sweep(void) {
-  uint32_t now = cc__rounded_image_frame;
-  for (int i = 0; i < CC_ROUNDED_IMAGE_CACHE_SIZE; ++i) {
-    CC_RoundedImageCacheEntry *e = &cc__rounded_image_cache[i];
-    if (e->id != 0 && (now - e->last_frame) > CC_ROUNDED_IMAGE_STALE_FRAMES) {
-      UnloadRenderTexture(e->rt);
-      *e = (CC_RoundedImageCacheEntry){0};
-    }
-  }
-}
-
-static CC_RoundedImageCacheEntry *cc__rounded_image_cache_get(uint32_t id,
-                                                              int w, int h) {
-  if (id == 0)
-    return NULL; // Can't cache anonymous elements stably.
-  int free_slot = -1;
-  int oldest_slot = 0;
-  uint32_t oldest_frame = UINT32_MAX;
-  for (int i = 0; i < CC_ROUNDED_IMAGE_CACHE_SIZE; ++i) {
-    CC_RoundedImageCacheEntry *e = &cc__rounded_image_cache[i];
-    if (e->id == id) {
-      if (e->width != w || e->height != h) {
-        UnloadRenderTexture(e->rt);
-        e->rt = LoadRenderTexture(w, h);
-        e->width = w;
-        e->height = h;
-      }
-      e->last_frame = cc__rounded_image_frame;
-      return e;
-    }
-    if (e->id == 0 && free_slot < 0)
-      free_slot = i;
-    if (e->last_frame < oldest_frame) {
-      oldest_frame = e->last_frame;
-      oldest_slot = i;
-    }
-  }
-  int slot = (free_slot >= 0) ? free_slot : oldest_slot;
-  CC_RoundedImageCacheEntry *e = &cc__rounded_image_cache[slot];
-  if (e->id != 0)
-    UnloadRenderTexture(e->rt);
-  e->id = id;
-  e->width = w;
-  e->height = h;
-  e->rt = LoadRenderTexture(w, h);
-  e->last_frame = cc__rounded_image_frame;
-  return e;
-}
-
 // Call after closing the window to clean up the render buffer
-static void cc__rrect_unload(void);
-
 void Clay_Raylib_Close() {
   if (temp_render_buffer)
     free(temp_render_buffer);
   temp_render_buffer = NULL;
   temp_render_buffer_len = 0;
-  cc__rounded_image_cache_free_all();
-  cc__rrect_unload();
   UnloadShader(overlayShader);
 
   CloseWindow();
@@ -501,98 +403,110 @@ static void cc__scissor_pop(void) {
   }
 }
 
-// Rounded borders are drawn by a signed-distance shader on one quad: the
-// outline is exact and anti-aliased, with no seams where arcs meet straight
-// sides, and each radius is clamped to half the shorter side so a narrow
-// element never folds into an oval. The old path stitched 1px rectangles to
-// separately rounded 10-segment rings, which left gaps and broken pixels.
-#if defined(__EMSCRIPTEN__)
-#define CC__RRECT_HEADER                                                       \
-  "#version 100\n"                                                             \
-  "precision mediump float;\n"                                                 \
-  "varying vec2 fragTexCoord;\n"
-#define CC__RRECT_OUT "gl_FragColor"
-#else
-#define CC__RRECT_HEADER                                                       \
-  "#version 330\n"                                                             \
-  "in vec2 fragTexCoord;\n"                                                    \
-  "out vec4 finalColor;\n"
-#define CC__RRECT_OUT "finalColor"
-#endif
+// Rounded borders and images are plain triangles with no shader or render
+// texture of their own, so they join raylib's batch with everything around
+// them and any active shader, such as the color overlay, applies to them.
 
-static const char *cc__rrect_border_fs =
-    CC__RRECT_HEADER
-    "uniform vec2 u_size;\n"
-    "uniform vec4 u_radius;\n" /* top-left, top-right, bottom-right, bottom-left */
-    "uniform float u_width;\n"
-    "uniform vec4 u_color;\n"
-    "float sd_box(vec2 p, vec2 b, float r) {\n"
-    "  vec2 q = abs(p) - b + r;\n"
-    "  return min(max(q.x, q.y), 0.0) + length(max(q, 0.0)) - r;\n"
-    "}\n"
-    "void main() {\n"
-    "  vec2 half_size = u_size * 0.5;\n"
-    "  vec2 p = fragTexCoord * u_size - half_size;\n"
-    "  float r = p.x < 0.0 ? (p.y < 0.0 ? u_radius.x : u_radius.w)\n"
-    "                      : (p.y < 0.0 ? u_radius.y : u_radius.z);\n"
-    "  r = min(r, min(half_size.x, half_size.y));\n"
-    "  float d = sd_box(p, half_size, r);\n"
-    "  float outer = clamp(0.5 - d, 0.0, 1.0);\n"
-    "  float inner = clamp(0.5 - (d + u_width), 0.0, 1.0);\n"
-    "  " CC__RRECT_OUT " = vec4(u_color.rgb, u_color.a * (outer - inner));\n"
-    "}\n";
+#define CC__ARC_SEGMENTS_MAX 32
+#define CC__CONTOUR_POINTS_MAX (4 * (CC__ARC_SEGMENTS_MAX + 1))
 
-static Shader cc__rrect_shader;
-static int cc__rrect_loc[4];
-static int cc__rrect_state = 0; /* 0 not loaded, 1 ready, -1 failed */
+// Segments that keep a quarter circle within 0.1px of the true arc.
+static int cc__arc_segments(float radius) {
+  if (radius <= 0.1f)
+    return 1;
+  int n = (int)ceilf(0.7853982f / acosf(1.0f - 0.1f / radius));
+  return n > CC__ARC_SEGMENTS_MAX ? CC__ARC_SEGMENTS_MAX : (n < 1 ? 1 : n);
+}
 
-static bool cc__rrect_ready(void) {
-  if (cc__rrect_state == 0) {
-    cc__rrect_shader = LoadShaderFromMemory(0, cc__rrect_border_fs);
-    cc__rrect_state =
-        cc__rrect_shader.id != rlGetShaderIdDefault() && cc__rrect_shader.id > 0
-            ? 1
-            : -1;
-    const char *names[4] = {"u_size", "u_radius", "u_width", "u_color"};
-    for (int i = 0; i < 4 && cc__rrect_state == 1; i++)
-      cc__rrect_loc[i] = GetShaderLocation(cc__rrect_shader, names[i]);
+// The outline of bb moved out by offset pixels, or in when it is negative, as
+// 4 * (segments + 1) points counter-clockwise on screen from the top left. A
+// corner whose radius is used up becomes a sharp one.
+static void cc__contour(Clay_BoundingBox bb, Clay_CornerRadius r, float offset,
+                        int segments, Vector2 *out) {
+  const float rad[4] = {r.topLeft, r.bottomLeft, r.bottomRight, r.topRight};
+  float half = fminf(bb.width, bb.height) * 0.5f;
+  for (int k = 0; k < 4; k++) {
+    float arc = fmaxf(rad[k] + offset, 0.0f);
+    float inset = fminf(arc - offset, half);
+    float cx = k < 2 ? bb.x + inset : bb.x + bb.width - inset;
+    float cy = k == 0 || k == 3 ? bb.y + inset : bb.y + bb.height - inset;
+    for (int i = 0; i <= segments; i++) {
+      float a = (270.0f - 90.0f * k - 90.0f * i / segments) * DEG2RAD;
+      *out++ = (Vector2){cx + arc * cosf(a), cy + arc * sinf(a)};
+    }
   }
-  return cc__rrect_state == 1;
 }
 
-static void cc__rrect_unload(void) {
-  if (cc__rrect_state == 1)
-    UnloadShader(cc__rrect_shader);
-  cc__rrect_state = 0;
-}
-
-// Draws a rounded border with one uniform width. Returns false when the
-// shader is unavailable or the widths differ, so the caller falls back.
+// Draws a rounded border with one uniform width, its edges faded over one
+// pixel. Returns false when the widths differ, so the caller falls back.
 static bool cc__draw_rounded_border(Clay_BoundingBox bb,
                                     const Clay_BorderRenderData *b) {
   float w = b->width.left;
   if (w <= 0 || b->width.right != w || b->width.top != w ||
-      b->width.bottom != w || !cc__rrect_ready())
+      b->width.bottom != w)
     return false;
-  float size[2] = {bb.width, bb.height};
-  float radius[4] = {b->cornerRadius.topLeft, b->cornerRadius.topRight,
-                     b->cornerRadius.bottomRight, b->cornerRadius.bottomLeft};
-  float color[4] = {b->color.r / 255.0f, b->color.g / 255.0f,
-                    b->color.b / 255.0f, b->color.a / 255.0f};
-  Texture2D white = {rlGetTextureIdDefault(), 1, 1, 1,
-                     PIXELFORMAT_UNCOMPRESSED_R8G8B8A8};
-  BeginShaderMode(cc__rrect_shader);
-  SetShaderValue(cc__rrect_shader, cc__rrect_loc[0], size, SHADER_UNIFORM_VEC2);
-  SetShaderValue(cc__rrect_shader, cc__rrect_loc[1], radius,
-                 SHADER_UNIFORM_VEC4);
-  SetShaderValue(cc__rrect_shader, cc__rrect_loc[2], &w, SHADER_UNIFORM_FLOAT);
-  SetShaderValue(cc__rrect_shader, cc__rrect_loc[3], color,
-                 SHADER_UNIFORM_VEC4);
-  DrawTexturePro(white, (Rectangle){0, 0, 1, 1},
-                 (Rectangle){bb.x, bb.y, bb.width, bb.height}, (Vector2){0, 0},
-                 0, WHITE);
-  EndShaderMode();
+  Clay_CornerRadius r = b->cornerRadius;
+  int segments = cc__arc_segments(fmaxf(fmaxf(r.topLeft, r.topRight),
+                                        fmaxf(r.bottomLeft, r.bottomRight)));
+  int points = 4 * (segments + 1);
+  Vector2 ring[4][CC__CONTOUR_POINTS_MAX];
+  const float offset[4] = {0.5f, -0.5f, 0.5f - w, -0.5f - w};
+  for (int i = 0; i < 4; i++)
+    cc__contour(bb, r, offset[i], segments, ring[i]);
+
+  Color c = CLAY_COLOR_TO_RAYLIB_COLOR(b->color);
+  const unsigned char alpha[4] = {0, c.a, c.a, 0};
+  Texture2D tex = GetShapesTexture();
+  Rectangle src = GetShapesTextureRectangle();
+  rlCheckRenderBatchLimit(3 * 4 * points);
+  rlSetTexture(tex.id);
+  rlBegin(RL_QUADS);
+  rlNormal3f(0.0f, 0.0f, 1.0f);
+  rlTexCoord2f((src.x + src.width * 0.5f) / tex.width,
+               (src.y + src.height * 0.5f) / tex.height);
+  for (int band = 0; band < 3; band++) {
+    for (int i = 0; i < points; i++) {
+      int next = (i + 1) % points;
+      rlColor4ub(c.r, c.g, c.b, alpha[band]);
+      rlVertex2f(ring[band][i].x, ring[band][i].y);
+      rlVertex2f(ring[band][next].x, ring[band][next].y);
+      rlColor4ub(c.r, c.g, c.b, alpha[band + 1]);
+      rlVertex2f(ring[band + 1][next].x, ring[band + 1][next].y);
+      rlVertex2f(ring[band + 1][i].x, ring[band + 1][i].y);
+    }
+  }
+  rlEnd();
+  rlSetTexture(0);
   return true;
+}
+
+// Draws src out of tex into dst with each corner cut to its own radius.
+#define CC__IMAGE_SEGMENTS 16
+static void cc__draw_rounded_image(Texture2D tex, Rectangle src, Rectangle dst,
+                                   Clay_CornerRadius r, Color tint) {
+  Vector2 pts[2 + 4 * (CC__IMAGE_SEGMENTS + 1)];
+  int n = cc__rounded_rect_fan(dst.x, dst.y, dst.width, dst.height, r,
+                               CC__IMAGE_SEGMENTS, &pts[0].x);
+  // At scales like 1.5 a pixel centre lands exactly between two texels, and
+  // rounding would pick a different one in each triangle.
+  const float nudge = 1.0f / 256.0f;
+  rlCheckRenderBatchLimit(2 * n);
+  rlSetTexture(tex.id);
+  rlBegin(RL_QUADS);
+  rlColor4ub(tint.r, tint.g, tint.b, tint.a);
+  rlNormal3f(0.0f, 0.0f, 1.0f);
+  for (int i = 1; i < n - 1; i += 2) {
+    const int quad[4] = {0, i, i + 1, i + 2 < n ? i + 2 : i + 1};
+    for (int k = 0; k < 4; k++) {
+      Vector2 p = pts[quad[k]];
+      float u = src.x + (p.x - dst.x) / dst.width * src.width;
+      float v = src.y + (p.y - dst.y) / dst.height * src.height;
+      rlTexCoord2f((u + nudge) / tex.width, (v + nudge) / tex.height);
+      rlVertex2f(p.x, p.y);
+    }
+  }
+  rlEnd();
+  rlSetTexture(0);
 }
 
 // Fills a box with each corner's own radius. Equal corners keep raylib's
@@ -620,8 +534,6 @@ static void cc__fill_rect(Clay_BoundingBox bb, Clay_CornerRadius r, Color c) {
 
 void Clay_Raylib_Render(Clay_RenderCommandArray renderCommands, Font *fonts) {
   cc__scissor_depth = 0;
-  cc__rounded_image_frame++;
-  cc__rounded_image_cache_sweep();
 
   int skip_index = -1;
   for (int j = 0; j < renderCommands.length; j++) {
@@ -732,47 +644,14 @@ void Clay_Raylib_Render(Clay_RenderCommandArray renderCommands, Font *fonts) {
         }
       }
 
-      float img_radius = cc__clamp_corners(imgData->cornerRadius,
-                                           boundingBox.width,
-                                           boundingBox.height)
-                             .topLeft;
-      /* Rounded path: render through a cached RT with a rounded-rect alpha
-       * mask. */
-      if (img_radius > 0) {
-        int w = (int)roundf(boundingBox.width);
-        int h = (int)roundf(boundingBox.height);
-        if (w > 0 && h > 0) {
-          CC_RoundedImageCacheEntry *e =
-              cc__rounded_image_cache_get(renderCommand->id, w, h);
-          if (e) {
-            float shorter = (w < h) ? (float)w : (float)h;
-            float roundness = (img_radius * 2.0f) / shorter;
-            if (roundness > 1.0f)
-              roundness = 1.0f;
-
-            BeginTextureMode(e->rt);
-            ClearBackground(BLANK);
-            DrawRectangleRounded((Rectangle){0, 0, (float)w, (float)h},
-                                 roundness, 16, WHITE);
-            BeginBlendMode(BLEND_MULTIPLIED);
-            DrawTexturePro(imageTexture, srcRect,
-                           (Rectangle){0, 0, (float)w, (float)h}, (Vector2){0},
-                           0, CLAY_COLOR_TO_RAYLIB_COLOR(tintColor));
-            EndBlendMode();
-            EndTextureMode();
-
-            /* GL RTs are Y-flipped — negative src height un-flips. */
-            Rectangle rtSrc = {0, 0, (float)w, -(float)h};
-            DrawTexturePro(e->rt.texture, rtSrc, dstRect, (Vector2){0}, 0,
-                           WHITE);
-            break;
-          }
-        }
-      }
-
-      /* Fast path: no corner radius, direct draw. */
-      DrawTexturePro(imageTexture, srcRect, dstRect, (Vector2){0}, 0,
-                     CLAY_COLOR_TO_RAYLIB_COLOR(tintColor));
+      Color tint = CLAY_COLOR_TO_RAYLIB_COLOR(tintColor);
+      Clay_CornerRadius r = cc__clamp_corners(imgData->cornerRadius,
+                                              dstRect.width, dstRect.height);
+      if (r.topLeft > 0 || r.topRight > 0 || r.bottomLeft > 0 ||
+          r.bottomRight > 0)
+        cc__draw_rounded_image(imageTexture, srcRect, dstRect, r, tint);
+      else
+        DrawTexturePro(imageTexture, srcRect, dstRect, (Vector2){0}, 0, tint);
       break;
     }
     case CLAY_RENDER_COMMAND_TYPE_SCISSOR_START: {
