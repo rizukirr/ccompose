@@ -226,6 +226,11 @@ void Clay_Raylib_Initialize(int width, int height, const char *title,
                             unsigned int flags) {
   SetConfigFlags(flags);
   InitWindow(width, height, title);
+  /* InitWindow can return without a window. Drawing then loops or crashes. */
+  if (!IsWindowReady()) {
+    fprintf(stderr, "ccompose: could not open a window, is there a display?\n");
+    exit(EXIT_FAILURE);
+  }
   InitOverlay();
   //    EnableEventWaiting();
 }

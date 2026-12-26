@@ -54,7 +54,7 @@ int main(void) {
 
 ## Build
 
-Needs CMake 3.23+ and a C11 compiler. raylib 5.5 is downloaded automatically if it isn't installed.
+Needs CMake 3.23+ and a C11 compiler. raylib 6.2 is downloaded automatically if that version or a newer one isn't installed.
 
 ```bash
 cmake -S . -B build

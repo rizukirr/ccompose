@@ -71,8 +71,8 @@ if(PLATFORM MATCHES "^linux-")
     set(system_libs "GL;m;pthread;dl;rt;X11")
     set(flags "-lccompose -lraylib -lGL -lm -lpthread -ldl -lrt -lX11")
 elseif(PLATFORM MATCHES "^macos-")
-    set(system_libs "-framework Cocoa;-framework IOKit;-framework CoreVideo;-framework CoreAudio;-framework OpenGL")
-    set(flags "-lccompose -lraylib -framework Cocoa -framework IOKit -framework CoreVideo -framework CoreAudio -framework OpenGL")
+    set(system_libs "-framework Cocoa;-framework IOKit;-framework CoreVideo;-framework CoreAudio;-framework OpenGL;-framework QuartzCore")
+    set(flags "-lccompose -lraylib -framework Cocoa -framework IOKit -framework CoreVideo -framework CoreAudio -framework OpenGL -framework QuartzCore")
 elseif(PLATFORM MATCHES "^windows-.*-msvc$")
     set(system_libs "opengl32;gdi32;winmm;user32;shell32")
     set(flags "ccompose.lib raylib.lib opengl32.lib gdi32.lib winmm.lib user32.lib shell32.lib")
@@ -136,7 +136,7 @@ endif()
 file(WRITE "${root}/README.md" "\
 # ccompose ${VERSION} SDK, ${PLATFORM}
 
-Prebuilt static libraries and headers. raylib 5.5 is bundled, so nothing else needs installing.
+Prebuilt static libraries and headers. raylib 6.2 is bundled, so nothing else needs installing.
 
     include/   ccompose.h, ccompose/*.h, clay.h, raylib.h, raymath.h
     lib/       ${ccompose_name}, ${raylib_name}, cmake/ccompose/

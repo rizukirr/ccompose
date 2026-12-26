@@ -40,8 +40,9 @@ set(CCOMPOSE_C_STANDARD "11" CACHE STRING
     "C standard used to build ccompose targets (11, 17, 23)")
 set_property(CACHE CCOMPOSE_C_STANDARD PROPERTY STRINGS 11 17 23)
 
-set(CCOMPOSE_RAYLIB_VERSION "5.5" CACHE STRING
-    "raylib version to fetch when find_package(raylib) fails")
+# renderer/raylib/raylib.h and raymath.h are copies from this version.
+set(CCOMPOSE_RAYLIB_VERSION "6.2" CACHE STRING
+    "Oldest installed raylib to accept, and the version to fetch without one")
 
 if(PROJECT_IS_TOP_LEVEL)
     set(CMAKE_C_STANDARD ${CCOMPOSE_C_STANDARD})
@@ -255,6 +256,10 @@ if(CCOMPOSE_BUILD_TESTS)
             ccompose)
         set_tests_properties(ccompose_backend_test ccompose_clipboard_test
             PROPERTIES SKIP_RETURN_CODE 77)
+        if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+            ccompose_add_test(ccompose_no_window_test tests/no_window_test.c
+                ccompose)
+        endif()
     endif()
 endif()
 
