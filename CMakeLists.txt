@@ -204,9 +204,15 @@ if(CCOMPOSE_BUILD_TESTS)
 
     ccompose_define_library(ccompose_headless HEADLESS)
 
+    # Optional third argument names the library to link (default: headless).
     function(ccompose_add_test name source)
+        if(ARGC GREATER 2)
+            set(lib ${ARGV2})
+        else()
+            set(lib ccompose_headless)
+        endif()
         add_executable(${name} ${source})
-        target_link_libraries(${name} PRIVATE ccompose_headless)
+        target_link_libraries(${name} PRIVATE ${lib})
         # Tests rely on assert, so keep it on in Release builds too.
         if(MSVC)
             target_compile_options(${name} PRIVATE /UNDEBUG)
@@ -244,14 +250,7 @@ if(CCOMPOSE_BUILD_TESTS)
 
     # Opens a hidden window, so it links the backend build of the library.
     if(CCOMPOSE_BACKEND_RAYLIB)
-        add_executable(ccompose_backend_test tests/backend_test.c)
-        target_link_libraries(ccompose_backend_test PRIVATE ccompose)
-        if(MSVC)
-            target_compile_options(ccompose_backend_test PRIVATE /UNDEBUG)
-        else()
-            target_compile_options(ccompose_backend_test PRIVATE -UNDEBUG)
-        endif()
-        add_test(NAME ccompose_backend_test COMMAND ccompose_backend_test)
+        ccompose_add_test(ccompose_backend_test tests/backend_test.c ccompose)
         set_tests_properties(ccompose_backend_test PROPERTIES
             SKIP_RETURN_CODE 77)
     endif()
