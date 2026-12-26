@@ -100,8 +100,9 @@ int cc__rounded_rect_fan(float x, float y, float w, float h,
 extern bool cc__redraw_wanted;
 /* True while a Clay transition runs or a scroll container has momentum. */
 bool cc__clay_animating(void);
-/* Called by CC_End. While a transition is exiting, move the text Clay keeps
- * for the next frame into the current frame text set. */
+/* Called by CC_Begin before cc__frame_text_begin, so it also covers apps that
+ * end the frame with Clay_EndLayout. While a transition is exiting, move the
+ * text Clay keeps for the next frame out of the set about to be recycled. */
 void cc__frame_text_carry(void);
 
 #ifndef CCOMPOSE_NO_BACKEND

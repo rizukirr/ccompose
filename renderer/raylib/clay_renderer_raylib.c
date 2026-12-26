@@ -163,9 +163,11 @@ static inline int cc__utf8_decode(const char *s, int len, int *bytes) {
   return cp;
 }
 
-/* The font loaded as id, or raylib's default font when there is none. */
+/* The font loaded as id, or raylib's default font when there is none. The
+ * count only describes ccompose's own table. An app that calls
+ * Clay_Raylib_Render itself passes its own array and vouches for its ids. */
 static inline Font cc__font_or_default(const Font *fonts, int id) {
-  if (id < cc__font_count && fonts[id].glyphs)
+  if ((fonts != cc__fonts || id < cc__font_count) && fonts[id].glyphs)
     return fonts[id];
   return GetFontDefault();
 }
