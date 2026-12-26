@@ -130,6 +130,7 @@ void CC_Shutdown(void) {
 #endif
   cc__task_shutdown();
   cc__popup_reset();
+  CC_TextInputBlur();
   cc__intern_shutdown();
   cc__frame_text_shutdown();
   cc__toast_shutdown();
