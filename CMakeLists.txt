@@ -241,6 +241,20 @@ if(CCOMPOSE_BUILD_TESTS)
     ccompose_add_test(ccompose_toast_test         tests/toast_test.c)
     ccompose_add_test(ccompose_date_picker_test   tests/date_picker_test.c)
     ccompose_add_test(ccompose_frame_text_test    tests/frame_text_test.c)
+
+    # Opens a hidden window, so it links the backend build of the library.
+    if(CCOMPOSE_BACKEND_RAYLIB)
+        add_executable(ccompose_backend_test tests/backend_test.c)
+        target_link_libraries(ccompose_backend_test PRIVATE ccompose)
+        if(MSVC)
+            target_compile_options(ccompose_backend_test PRIVATE /UNDEBUG)
+        else()
+            target_compile_options(ccompose_backend_test PRIVATE -UNDEBUG)
+        endif()
+        add_test(NAME ccompose_backend_test COMMAND ccompose_backend_test)
+        set_tests_properties(ccompose_backend_test PROPERTIES
+            SKIP_RETURN_CODE 77)
+    endif()
 endif()
 
 # ---------- Install / export ----------

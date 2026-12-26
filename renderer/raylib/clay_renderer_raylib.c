@@ -163,6 +163,13 @@ static inline int cc__utf8_decode(const char *s, int len, int *bytes) {
   return cp;
 }
 
+/* The font loaded as id, or raylib's default font when there is none. */
+static inline Font cc__font_or_default(const Font *fonts, int id) {
+  if (id < cc__font_count && fonts[id].glyphs)
+    return fonts[id];
+  return GetFontDefault();
+}
+
 static inline Clay_Dimensions Raylib_MeasureText(Clay_StringSlice text,
                                                  Clay_TextElementConfig *config,
                                                  void *userData) {
@@ -176,13 +183,7 @@ static inline Clay_Dimensions Raylib_MeasureText(Clay_StringSlice text,
 
   float textHeight = config->fontSize;
   Font *fonts = (Font *)userData;
-  Font fontToUse = fonts[config->fontId];
-  // Font failed to load, likely the fonts are in the wrong place relative to
-  // the execution dir. RayLib ships with a default font, so we can continue
-  // with that built in one.
-  if (!fontToUse.glyphs) {
-    fontToUse = GetFontDefault();
-  }
+  Font fontToUse = cc__font_or_default(fonts, config->fontId);
 
   float scaleFactor = config->fontSize / (float)fontToUse.baseSize;
 
@@ -358,9 +359,11 @@ static void cc__rrect_unload(void);
 void Clay_Raylib_Close() {
   if (temp_render_buffer)
     free(temp_render_buffer);
+  temp_render_buffer = NULL;
   temp_render_buffer_len = 0;
   cc__rounded_image_cache_free_all();
   cc__rrect_unload();
+  UnloadShader(overlayShader);
 
   CloseWindow();
 }
@@ -632,7 +635,7 @@ void Clay_Raylib_Render(Clay_RenderCommandArray renderCommands, Font *fonts) {
     switch (renderCommand->commandType) {
     case CLAY_RENDER_COMMAND_TYPE_TEXT: {
       Clay_TextRenderData *textData = &renderCommand->renderData.text;
-      Font fontToUse = fonts[textData->fontId];
+      Font fontToUse = cc__font_or_default(fonts, textData->fontId);
 
       int strlen = textData->stringContents.length + 1;
 
@@ -786,6 +789,7 @@ void Clay_Raylib_Render(Clay_RenderCommandArray renderCommands, Font *fonts) {
     }
     case CLAY_RENDER_COMMAND_TYPE_OVERLAY_COLOR_END: {
       DisableColorOverlay();
+      break;
     }
     case CLAY_RENDER_COMMAND_TYPE_RECTANGLE: {
       Clay_RectangleRenderData *config = &renderCommand->renderData.rectangle;
