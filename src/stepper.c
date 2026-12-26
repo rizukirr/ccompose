@@ -11,22 +11,6 @@ static bool cc__pressed(CC_String id) {
          Clay_GetPointerState().state == CLAY_POINTER_DATA_PRESSED_THIS_FRAME;
 }
 
-/* vibekit: the value text lives in this ring until the slot comes round
- * again, so at most 128 steppers can be drawn per frame before a text
- * still waiting to render is overwritten. Grow the ring if that bites. */
-static char cc__stepper_text[128][16];
-static int cc__stepper_next = 0;
-
-static CC_String cc__stepper_format(int value) {
-  char *buf = cc__stepper_text[cc__stepper_next];
-  cc__stepper_next = (cc__stepper_next + 1) % 128;
-  int length = snprintf(buf, sizeof cc__stepper_text[0], "%d", value);
-  if (length < 0)
-    length = 0;
-  return (CC_String){
-      .isStaticallyAllocated = false, .length = length, .chars = buf};
-}
-
 static int cc__stepper_apply(int value, long long delta, CC_StepperOpts opts) {
   long long next = (long long)value + delta;
   if (opts.min != 0 || opts.max != 0) {
@@ -100,7 +84,9 @@ bool CC_Stepper(const char *id, int *value, CC_StepperOpts opts) {
 
   CC_Scope mid = CC_OpenElement(CC_StrIntern(""), CC_LEFT_TO_RIGHT, cell);
   cfg.textColor = text_color;
-  CC__Text(cc__stepper_format(shown), cfg);
+  char shown_text[16];
+  snprintf(shown_text, sizeof shown_text, "%d", shown);
+  CC__Text(CC__FrameStr(shown_text), cfg);
   CC_CloseScope(&mid);
 
   CC_Scope inc = CC_OpenButton(inc_id, button);

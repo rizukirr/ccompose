@@ -53,6 +53,22 @@ void cc__task_shutdown(void);
 /* ---------- intern.c ---------- */
 
 void cc__intern_shutdown(void);
+/* Number of interned strings. */
+size_t cc__intern_size(void);
+
+/* ---------- frame_text.c ---------- */
+
+/* Zero and recycle the previous set, and make the current one previous.
+ * Called by CC_Begin. */
+void cc__frame_text_begin(void);
+/* NUL-terminated copy of length bytes of s in the current set. */
+const char *cc__frame_text_copy(const char *s, size_t length);
+/* Whether p points into the previous set. */
+bool cc__frame_text_is_previous(const char *p);
+/* Bytes of chunk capacity held by both sets. */
+size_t cc__frame_text_bytes(void);
+/* Zero and free both sets. Called by CC_Shutdown. */
+void cc__frame_text_shutdown(void);
 
 /* ---------- toast.c ---------- */
 
@@ -84,6 +100,9 @@ int cc__rounded_rect_fan(float x, float y, float w, float h,
 extern bool cc__redraw_wanted;
 /* True while a Clay transition runs or a scroll container has momentum. */
 bool cc__clay_animating(void);
+/* Called by CC_End. While a transition is exiting, move the text Clay keeps
+ * for the next frame into the current frame text set. */
+void cc__frame_text_carry(void);
 
 #ifndef CCOMPOSE_NO_BACKEND
 /* Fill a box with per-corner radii using the renderer's own fill. */

@@ -126,8 +126,8 @@ extern "C" {
  * safely use the static-string fast path. */
 CC_String CC_StrIntern(const char *s);
 
-/* Internal: wraps a C string into an interned CC_String.
- * Used by container/text macros — not part of the public API. */
+/* Internal: wraps a C string into an interned CC_String, for the ids the
+ * container macros take. Not part of the public API. */
 #define CC__Str(s) CC_StrIntern(s)
 
 /* Format an id like printf and intern it. The result stays valid until

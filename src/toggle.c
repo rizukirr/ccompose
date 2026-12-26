@@ -97,7 +97,7 @@ bool CC_Segmented(const char *id, const char *const *labels, int count,
     CC_Scope cell =
         CC_OpenElement(CC_StrIntern(CC_IdI(id, i)), CC_LEFT_TO_RIGHT, seg);
     cfg.textColor = on ? sel_text : text_color;
-    CC__Text(CC_StrIntern(labels[i] ? labels[i] : ""), cfg);
+    CC__Text(CC__FrameStr(labels[i]), cfg);
     CC_CloseScope(&cell);
   }
   CC_CloseScope(&row);

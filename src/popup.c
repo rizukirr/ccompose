@@ -179,7 +179,7 @@ bool CC_Dropdown(const char *id, const char *const *labels, int count,
                                     .childAlignment = {.y = CC_ALIGN_Y_CENTER}},
                          .backgroundColor = opts.color,
                          .cornerRadius = RadiusAll(radius)});
-  CC__Text(CC_StrIntern(current), cfg);
+  CC__Text(CC__FrameStr(current), cfg);
 
   CC_Scope list = CC_OpenPopup(
       CC_StrIntern(popup),
@@ -215,7 +215,7 @@ bool CC_Dropdown(const char *id, const char *const *labels, int count,
                          .padding = {pad, pad, 0, 0},
                          .childAlignment = {.y = CC_ALIGN_Y_CENTER}},
               .backgroundColor = lit ? hl : (CC_Color){0}});
-      CC__Text(CC_StrIntern(labels[i] ? labels[i] : ""), opt_cfg);
+      CC__Text(CC__FrameStr(labels[i]), opt_cfg);
       CC_CloseScope(&opt);
     }
     CC_CloseScope(&list);
@@ -333,7 +333,7 @@ static void cc__date_cell(CC_String id, const char *label, float side,
                          .backgroundColor = bg,
                          .cornerRadius = RadiusAll(radius)});
   if (label != NULL)
-    CC__Text(CC_StrIntern(label), cfg);
+    CC__Text(CC__FrameStr(label), cfg);
   CC_CloseScope(&cell);
 }
 
@@ -384,7 +384,7 @@ bool CC_DatePicker(const char *id, CC_Date *date, CC_DatePickerOpts opts) {
                                     .childAlignment = {.y = CC_ALIGN_Y_CENTER}},
                          .backgroundColor = opts.color,
                          .cornerRadius = RadiusAll(radius)});
-  CC__Text(CC_StrIntern(label), cfg);
+  CC__Text(CC__FrameStr(label), cfg);
 
   CC_Scope cal = CC_OpenPopup(
       CC_StrIntern(popup),
@@ -421,7 +421,7 @@ bool CC_DatePicker(const char *id, CC_Date *date, CC_DatePickerOpts opts) {
                        .childAlignment = {.x = CC_ALIGN_X_CENTER,
                                           .y = CC_ALIGN_Y_CENTER}}});
     CC__Text(
-        CC_StrIntern(CC_IdF("%s %d", cc__month_names[h.month - 1], h.year)),
+        CC__FrameStr(CC_IdF("%s %d", cc__month_names[h.month - 1], h.year)),
         cfg);
     CC_CloseScope(&title);
     cc__date_cell(next, ">", side, radius, (CC_Color){0}, cfg);

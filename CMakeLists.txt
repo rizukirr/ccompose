@@ -85,6 +85,7 @@ function(ccompose_define_library target)
         src/clay_impl.c
         src/core.c
         src/intern.c
+        src/frame_text.c
         src/font.c
         src/element.c
         src/leaf.c
@@ -203,9 +204,15 @@ if(CCOMPOSE_BUILD_TESTS)
 
     ccompose_define_library(ccompose_headless HEADLESS)
 
+    # Optional third argument names the library to link (default: headless).
     function(ccompose_add_test name source)
+        if(ARGC GREATER 2)
+            set(lib ${ARGV2})
+        else()
+            set(lib ccompose_headless)
+        endif()
         add_executable(${name} ${source})
-        target_link_libraries(${name} PRIVATE ccompose_headless)
+        target_link_libraries(${name} PRIVATE ${lib})
         # Tests rely on assert, so keep it on in Release builds too.
         if(MSVC)
             target_compile_options(${name} PRIVATE /UNDEBUG)
@@ -239,6 +246,14 @@ if(CCOMPOSE_BUILD_TESTS)
     ccompose_add_test(ccompose_popup_test         tests/popup_test.c)
     ccompose_add_test(ccompose_toast_test         tests/toast_test.c)
     ccompose_add_test(ccompose_date_picker_test   tests/date_picker_test.c)
+    ccompose_add_test(ccompose_frame_text_test    tests/frame_text_test.c)
+
+    # Opens a hidden window, so it links the backend build of the library.
+    if(CCOMPOSE_BACKEND_RAYLIB)
+        ccompose_add_test(ccompose_backend_test tests/backend_test.c ccompose)
+        set_tests_properties(ccompose_backend_test PROPERTIES
+            SKIP_RETURN_CODE 77)
+    endif()
 endif()
 
 # ---------- Install / export ----------

@@ -6,6 +6,7 @@
  *   3. max_len truncates on a code point boundary.
  *   4. Select-all makes the next insert or delete replace everything.
  *   5. An empty field lays out its placeholder.
+ *   6. No field is focused after CC_Shutdown and CC_Init.
  * */
 
 #include <assert.h>
@@ -106,5 +107,14 @@ int main(void) {
   assert(CC_TextInputFocused("field") && !CC_TextInputFocused("other"));
   CC_TextInputBlur();
   assert(!CC_TextInputFocused("field"));
+
+  /* A restart drops focus. The new intern table can reuse the old id's
+   * address for any string, so probe a batch of ids of the same size. */
+  CC_TextInputFocus("field");
+  CC_Shutdown();
+  CC_Init();
+  assert(!CC_TextInputFocused("field"));
+  for (int i = 0; i < 64; ++i)
+    assert(!CC_TextInputFocused(CC_IdI("id", i)) && "focus kept after restart");
   return 0;
 }
