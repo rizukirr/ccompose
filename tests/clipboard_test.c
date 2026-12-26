@@ -52,6 +52,7 @@ int main(void) {
   SetTraceLogLevel(LOG_WARNING);
   CC_SetWindowFlags(FLAG_WINDOW_HIDDEN);
   CC_Init();
+  CC_RequestFrames(60); /* or a slow frame leaves it waiting for input */
   CC_TextEditSet(&edit, "hello");
   CC_TextInputFocus("field");
   frame();
