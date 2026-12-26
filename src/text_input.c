@@ -197,6 +197,12 @@ static int cc__text_input_read(const char *key, bool hovered,
     CC_TextEditApply(edit, CC_EDIT_END, NULL);
   if (ctrl && IsKeyPressed(KEY_A))
     CC_TextEditApply(edit, CC_EDIT_SELECT_ALL, NULL);
+  bool cut = ctrl && IsKeyPressed(KEY_X);
+  if ((cut || (ctrl && IsKeyPressed(KEY_C))) && edit->all_selected) {
+    SetClipboardText(edit->text);
+    if (cut && CC_TextEditApply(edit, CC_EDIT_DELETE, NULL))
+      events |= CC_TEXT_INPUT_CHANGED;
+  }
   if (ctrl && IsKeyPressed(KEY_V)) {
     const char *clip = GetClipboardText();
     if (clip) {

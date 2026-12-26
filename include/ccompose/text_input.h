@@ -70,10 +70,10 @@ typedef struct {
 
 /* Declare a single-line text field. Clicking it takes keyboard focus;
  * clicking elsewhere, Escape or Enter releases it. While focused it reads
- * typed characters, Backspace, Delete, Left, Right, Home, End, Ctrl+A and
- * Ctrl+V (clipboard). Returns a bitmask of CC_TextInputEvent for this
- * frame. In headless builds it lays out the same elements and reads no
- * keys. */
+ * typed characters, Backspace, Delete, Left, Right, Home, End, Ctrl+A,
+ * Ctrl+V, and Ctrl+C and Ctrl+X, which act on select-all text only. Returns a
+ * bitmask of CC_TextInputEvent for this frame. In headless builds it lays out
+ * the same elements and reads no keys. */
 int CC_TextInput(const char *id, CC_TextEdit *edit, CC_TextInputOpts opts);
 
 #define TextInput(id, edit, ...)                                               \
