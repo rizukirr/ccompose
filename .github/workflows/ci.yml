@@ -93,7 +93,8 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y \
             libgl1-mesa-dev libx11-dev libxrandr-dev \
-            libxinerama-dev libxcursor-dev libxi-dev
+            libxinerama-dev libxcursor-dev libxi-dev \
+            libgl1-mesa-dri xvfb xauth
 
       - name: Configure
         env:
@@ -102,6 +103,11 @@ jobs:
 
       - name: Build
         run: cmake --build build --config Release -j
+
+      # Linux only: Xvfb gives it a display with software OpenGL.
+      - name: Test (raylib, virtual display)
+        if: runner.os == 'Linux'
+        run: xvfb-run -a ctest --test-dir build --output-on-failure
 
       - name: Test (headless)
         shell: bash
