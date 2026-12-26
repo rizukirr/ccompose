@@ -4,7 +4,8 @@
  *   1. Text that changes every frame holds a bounded amount of frame text and
  *      adds nothing to the intern table.
  *   2. A string of different content but equal length is measured again.
- *   3. Text in an exiting element keeps its characters until the exit ends.
+ *   3. Text in an exiting element keeps its characters until the exit ends,
+ *      also when the app calls Clay_EndLayout instead of CC_End.
  *   4. Text typed into a field adds nothing to the intern table, and a
  *      recycled chunk no longer holds it.
  * */
@@ -116,7 +117,8 @@ static CC_TransitionData same_state(CC_TransitionData data,
   return data;
 }
 
-static void test_exiting(void) {
+static void test_exiting(bool manual_end) {
+  exit_calls = 0;
   static const char *const original = "exiting text keeps its characters";
   static const char *const toggled = "a toggle label in the same subtree";
   const CC_TransitionElementConfig leave = {
@@ -141,7 +143,7 @@ static void test_exiting(void) {
         }
       }
     }
-    CC_RenderCommandArray cmds = CC_End();
+    CC_RenderCommandArray cmds = manual_end ? Clay_EndLayout(0.0f) : CC_End();
     bool shown = text_of(cmds, original) != NULL;
     assert(shown == (text_of(cmds, toggled) != NULL));
     /* The exit starts on frame 5, and Clay drops the element on the frame the
@@ -193,7 +195,8 @@ int main(void) {
   CC_Init();
   test_bounded();
   test_typed_text();
-  test_exiting();
+  test_exiting(false);
+  test_exiting(true);
   test_long_strings();
   test_equal_length();
 

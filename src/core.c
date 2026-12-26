@@ -206,6 +206,7 @@ void CC_Begin(void) {
   cc__shadow_reset();
   if (cc__task_poll())
     CC_RequestFrames(0);
+  cc__frame_text_carry();
   cc__frame_text_begin();
   Clay_BeginLayout();
 }
@@ -216,7 +217,6 @@ CC_RenderCommandArray CC_End(void) {
 #else
   Clay_RenderCommandArray commands = Clay_EndLayout(0.0f);
 #endif
-  cc__frame_text_carry();
   cc__redraw_wanted = cc__frame_requested || CC_Time() < cc__frames_until ||
                       cc__clay_animating();
   cc__frame_requested = false;
