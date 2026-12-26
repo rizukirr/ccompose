@@ -174,6 +174,7 @@ static void test_typed_text(void) {
     }
   }
   assert(cc__intern_size() == interned);
+  assert(chars != NULL);
 
   /* The first CC_Begin keeps the set holding chars readable and the second
    * recycles it. Nothing is drawn, so the chunk is held and unwritten. */
