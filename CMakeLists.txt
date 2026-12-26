@@ -251,8 +251,10 @@ if(CCOMPOSE_BUILD_TESTS)
     # Opens a hidden window, so it links the backend build of the library.
     if(CCOMPOSE_BACKEND_RAYLIB)
         ccompose_add_test(ccompose_backend_test tests/backend_test.c ccompose)
-        set_tests_properties(ccompose_backend_test PROPERTIES
-            SKIP_RETURN_CODE 77)
+        ccompose_add_test(ccompose_clipboard_test tests/clipboard_test.c
+            ccompose)
+        set_tests_properties(ccompose_backend_test ccompose_clipboard_test
+            PROPERTIES SKIP_RETURN_CODE 77)
     endif()
 endif()
 
