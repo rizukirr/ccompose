@@ -131,10 +131,9 @@ CC_Color CC_GetGlobalFontColor(void);
  * Font-size precedence is the same: an explicit non-zero .fontSize wins,
  * otherwise ccompose injects CC_GetGlobalFontSize().
  *
- * Clay does NOT copy the chars — the pointer must remain valid at
- * least until Clay_EndLayout() (i.e. until CC_End() returns). Stack
- * buffers inside the current frame's BuildUI() are fine; pointers to
- * freed memory are not.
+ * Text() copies the string, so the buffer may go out of scope or change right
+ * after the call. The chars in the render commands stay valid until the next
+ * CC_Begin().
  */
 
 #define CC_DEFAULT_FONT_SIZE 16
@@ -159,9 +158,12 @@ CC__TextStyleWithGlobalFont(CC_TextElementConfig style) {
 
 void CC__Text(CC_String text, CC_TextElementConfig config);
 
+/* Internal: copies a C string into storage that lasts for this frame. */
+CC_String CC__FrameStr(const char *s);
+
 /* Text element. Accepts any C string — length computed via strlen. */
 #define Text(str, ...)                                                         \
-  CC__Text(CC__Str(str),                                                       \
+  CC__Text(CC__FrameStr(str),                                                  \
            CC__TextStyleWithGlobalFont((CC_TextElementConfig){__VA_ARGS__}))
 
 #ifdef __cplusplus

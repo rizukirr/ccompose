@@ -1,4 +1,4 @@
-/* intern.c: permanent storage for runtime strings handed to Clay. */
+/* intern.c: permanent storage for ids and strings handed to CC_StrIntern. */
 
 #include "internal.h"
 
@@ -81,6 +81,8 @@ static const char *cc__intern_get_or_add(const char *s, int32_t length) {
   cc__intern_count++;
   return copy;
 }
+
+size_t cc__intern_size(void) { return cc__intern_count; }
 
 void cc__intern_shutdown(void) {
   if (cc__intern_table == NULL)

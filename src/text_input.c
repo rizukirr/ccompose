@@ -221,16 +221,14 @@ static int cc__text_input_read(const char *key, bool hovered,
 }
 #endif
 
-/* Emit text[from, to) as a Text element, through the interned copy Clay
- * needs to keep for the frame. */
+/* Emit text[from, to) as a Text element, through a frame text copy. */
 static void cc__text_span(const char *text, size_t from, size_t to,
                           CC_TextElementConfig cfg) {
   if (to <= from)
     return;
-  char buf[CC_TEXT_EDIT_CAP];
-  memcpy(buf, text + from, to - from);
-  buf[to - from] = '\0';
-  CC__Text(CC_StrIntern(buf), cfg);
+  CC__Text((CC_String){.length = (int32_t)(to - from),
+                       .chars = cc__frame_text_copy(text + from, to - from)},
+           cfg);
 }
 
 int CC_TextInput(const char *id, CC_TextEdit *edit, CC_TextInputOpts opts) {
@@ -300,7 +298,7 @@ int CC_TextInput(const char *id, CC_TextEdit *edit, CC_TextInputOpts opts) {
     if (len == 0 && opts.placeholder && opts.placeholder[0]) {
       CC_TextElementConfig ph = cfg;
       ph.textColor = placeholder;
-      CC__Text(CC_StrIntern(opts.placeholder), ph);
+      CC__Text(CC__FrameStr(opts.placeholder), ph);
     }
   }
   CC_CloseScope(&field);

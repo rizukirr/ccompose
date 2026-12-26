@@ -85,6 +85,7 @@ function(ccompose_define_library target)
         src/clay_impl.c
         src/core.c
         src/intern.c
+        src/frame_text.c
         src/font.c
         src/element.c
         src/leaf.c
@@ -239,6 +240,7 @@ if(CCOMPOSE_BUILD_TESTS)
     ccompose_add_test(ccompose_popup_test         tests/popup_test.c)
     ccompose_add_test(ccompose_toast_test         tests/toast_test.c)
     ccompose_add_test(ccompose_date_picker_test   tests/date_picker_test.c)
+    ccompose_add_test(ccompose_frame_text_test    tests/frame_text_test.c)
 endif()
 
 # ---------- Install / export ----------

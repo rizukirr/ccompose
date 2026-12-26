@@ -67,6 +67,44 @@ bool cc__clay_animating(void) {
   return false;
 }
 
+static void cc__carry_subtree(Clay_Context *context,
+                              Clay_LayoutElement *element) {
+  if (element->isTextElement) {
+    Clay_String *text = &element->textElementData.text;
+    if (cc__frame_text_is_previous(text->chars))
+      text->chars = cc__frame_text_copy(text->chars, (size_t)text->length);
+    return;
+  }
+  for (int i = 0; i < element->children.length; i++) {
+    cc__carry_subtree(
+        context,
+        &context->layoutElements.internalArray[element->children.elements[i]]);
+  }
+}
+
+/* Clay builds an exiting element from the copy it took of it last frame,
+ * text pointers included. Those copies sit in layoutElements past its
+ * length, so they are reached through the transition that owns each. Every
+ * subtree with an exit transition is walked, because a parent's copy can hold
+ * an exiting child. */
+void cc__frame_text_carry(void) {
+  Clay_Context *context = Clay_GetCurrentContext();
+  bool exiting = false;
+  for (int32_t i = 0; i < context->transitionDatas.length; i++) {
+    if (Clay__TransitionDataInternalArray_Get(&context->transitionDatas, i)
+            ->state == CLAY_TRANSITION_STATE_EXITING)
+      exiting = true;
+  }
+  if (!exiting)
+    return;
+  for (int32_t i = 0; i < context->transitionDatas.length; i++) {
+    Clay__TransitionDataInternal *data =
+        Clay__TransitionDataInternalArray_Get(&context->transitionDatas, i);
+    if (data->transitionOut)
+      cc__carry_subtree(context, data->elementThisFrame);
+  }
+}
+
 #ifndef CCOMPOSE_NO_BACKEND
 
 #include "clay_renderer_raylib.c"
