@@ -136,7 +136,7 @@ endif()
 file(WRITE "${root}/README.md" "\
 # ccompose ${VERSION} SDK, ${PLATFORM}
 
-Prebuilt static libraries and headers. raylib 5.5 is bundled, so nothing else needs installing.
+Prebuilt static libraries and headers. raylib 6.2 is bundled, so nothing else needs installing.
 
     include/   ccompose.h, ccompose/*.h, clay.h, raylib.h, raymath.h
     lib/       ${ccompose_name}, ${raylib_name}, cmake/ccompose/
